@@ -1,0 +1,959 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Document, Page, pdfjs } from "react-pdf";
+import "react-pdf/dist/Page/AnnotationLayer.css";
+import "react-pdf/dist/Page/TextLayer.css";
+import {
+  TransformComponent,
+  TransformWrapper,
+  useControls,
+  type ReactZoomPanPinchRef,
+} from "react-zoom-pan-pinch";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  AlertTriangle,
+  BookOpen,
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  FileUp,
+  Flame,
+  Home,
+  PanelRightClose,
+  PanelRightOpen,
+  RotateCcw,
+  Share2,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
+import {
+  EDITIONS,
+  HeadlineSnippet,
+  NEWSPAPER_INFO,
+  TODAY_DATE,
+  getEditionByDate,
+  isDateAvailable,
+  toMarathiDigits,
+} from "@/lib/epaper-data";
+import { AdSlot } from "@/components/AdSlot";
+
+// Configure PDF.js v11 worker from local public copy (exact match for installed pdfjs-dist)
+pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+
+const SAMPLE_PDF_URL = "/demo/sample-edition.pdf";
+
+interface ZoomToolbarControlsProps {
+  scale: number;
+  onResetState?: () => void;
+}
+
+function ZoomToolbarControls({ scale, onResetState }: ZoomToolbarControlsProps) {
+  const { zoomIn, zoomOut, resetTransform } = useControls();
+  const zoomPercent = Math.round(scale * 100);
+
+  return (
+    <div className="flex items-center rounded-xl border border-stone-200 bg-stone-50 p-0.5">
+      <button
+        type="button"
+        onClick={() => zoomOut(0.35, 180)}
+        disabled={scale <= 1.01}
+        title="झूम कमी करा (Zoom Out)"
+        aria-label="झूम कमी करा"
+        className="rounded-lg p-1.5 text-stone-700 transition hover:bg-white disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+      >
+        <ZoomOut className="h-4 w-4" />
+      </button>
+      <span className="min-w-[44px] text-center text-xs font-bold text-stone-800">
+        {zoomPercent}%
+      </span>
+      <button
+        type="button"
+        onClick={() => zoomIn(0.35, 180)}
+        disabled={scale >= 3.4}
+        title="झूम वाढवा (Zoom In)"
+        aria-label="झूम वाढवा"
+        className="rounded-lg p-1.5 text-stone-700 transition hover:bg-white disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+      >
+        <ZoomIn className="h-4 w-4" />
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          resetTransform(180);
+          onResetState?.();
+        }}
+        title="झूम रीसेट करा (Reset Zoom)"
+        aria-label="झूम रीसेट करा"
+        className="rounded-lg border-l border-stone-200 px-2 py-1.5 text-xs font-bold text-stone-600 transition hover:bg-white hover:text-stone-900 cursor-pointer"
+      >
+        <RotateCcw className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  );
+}
+
+export default function EpaperViewer() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const rawDate = searchParams.get("date") ?? TODAY_DATE;
+  const activeDate = isDateAvailable(rawDate) ? rawDate : TODAY_DATE;
+  const activeEditionId = searchParams.get("edition") ?? "main";
+  const rawPage = Number(searchParams.get("page") ?? "1");
+
+  const [numPages, setNumPages] = useState<number>(4);
+  const activePage = useMemo(() => {
+    const maxPages = Math.max(1, numPages);
+    if (!Number.isFinite(rawPage) || rawPage < 1) return 1;
+    return Math.min(rawPage, maxPages);
+  }, [rawPage, numPages]);
+
+  const [pdfSource, setPdfSource] = useState<string>(SAMPLE_PDF_URL);
+  const [customFileName, setCustomFileName] = useState<string | null>(null);
+  const [pdfLoadError, setPdfLoadError] = useState<string | null>(null);
+
+  const [zoomScale, setZoomScale] = useState<number>(1);
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
+  const [activeTab, setActiveTab] = useState<"pages" | "mostRead">("pages");
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState<boolean>(false);
+  const [selectedStory, setSelectedStory] = useState<HeadlineSnippet | null>(null);
+
+  const canvasContainerRef = useRef<HTMLDivElement | null>(null);
+  const transformRef = useRef<ReactZoomPanPinchRef | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [pageWidth, setPageWidth] = useState<number>(760);
+
+  const edition = useMemo(
+    () => getEditionByDate(activeDate, activeEditionId),
+    [activeDate, activeEditionId]
+  );
+
+  // Clean up object URL if user uploaded a local PDF
+  useEffect(() => {
+    return () => {
+      if (pdfSource.startsWith("blob:")) {
+        URL.revokeObjectURL(pdfSource);
+      }
+    };
+  }, [pdfSource]);
+
+  // Measure reader canvas width cleanly with ResizeObserver
+  useEffect(() => {
+    const el = canvasContainerRef.current;
+    if (!el) return;
+
+    const updateWidth = () => {
+      const available = el.clientWidth;
+      // Subtract slight padding so broadsheet sits cleanly inside canvas
+      const computed = Math.max(280, Math.min(available - 24, 900));
+      setPageWidth(computed);
+    };
+
+    updateWidth();
+    const observer = new ResizeObserver(updateWidth);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [sidebarOpen]);
+
+  const updateRoute = useCallback(
+    (nextDate: string, nextEdition: string, nextPage: number) => {
+      router.replace(
+        `/reader?date=${nextDate}&edition=${nextEdition}&page=${nextPage}`,
+        { scroll: false }
+      );
+    },
+    [router]
+  );
+
+  const goToPage = useCallback(
+    (targetPage: number) => {
+      if (targetPage < 1 || targetPage > numPages) return;
+      transformRef.current?.resetTransform(0);
+      setZoomScale(1);
+      updateRoute(activeDate, activeEditionId, targetPage);
+      setMobileDrawerOpen(false);
+    },
+    [activeDate, activeEditionId, numPages, updateRoute]
+  );
+
+  // Keyboard navigation
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (selectedStory) {
+        if (e.key === "Escape") setSelectedStory(null);
+        return;
+      }
+      if (e.key === "ArrowRight") {
+        goToPage(activePage + 1);
+      } else if (e.key === "ArrowLeft") {
+        goToPage(activePage - 1);
+      } else if (e.key === "0") {
+        transformRef.current?.resetTransform(180);
+        setZoomScale(1);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activePage, goToPage, selectedStory]);
+
+  const handleLocalPdfSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (pdfSource.startsWith("blob:")) {
+      URL.revokeObjectURL(pdfSource);
+    }
+    const objectUrl = URL.createObjectURL(file);
+    setPdfLoadError(null);
+    setCustomFileName(file.name);
+    setPdfSource(objectUrl);
+    transformRef.current?.resetTransform(0);
+    setZoomScale(1);
+    updateRoute(activeDate, activeEditionId, 1);
+  };
+
+  const handleResetToSamplePdf = () => {
+    if (pdfSource.startsWith("blob:")) {
+      URL.revokeObjectURL(pdfSource);
+    }
+    setPdfLoadError(null);
+    setCustomFileName(null);
+    setPdfSource(SAMPLE_PDF_URL);
+    transformRef.current?.resetTransform(0);
+    setZoomScale(1);
+  };
+
+  const handleWhatsAppShare = () => {
+    const currentUrl =
+      typeof window !== "undefined" ? window.location.href : "";
+    const message = `${NEWSPAPER_INFO.name} (${edition.displayDate}) - पान ${toMarathiDigits(activePage)} येथे वाचा:\n${currentUrl}`;
+    const waUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
+    window.open(waUrl, "_blank", "noopener,noreferrer");
+  };
+
+  const pageNumbers = useMemo(
+    () => Array.from({ length: numPages }, (_, i) => i + 1),
+    [numPages]
+  );
+
+  const formattedCounter = `${String(activePage).padStart(2, "0")} / ${String(
+    numPages
+  ).padStart(2, "0")}`;
+
+  const isZoomed = zoomScale > 1.02;
+
+  const renderPagesThumbnails = () => (
+    <Document
+      file={pdfSource}
+      loading={
+        <div className="grid grid-cols-2 gap-3">
+          {pageNumbers.map((n) => (
+            <div
+              key={n}
+              className="aspect-[2/3] animate-pulse rounded-xl bg-stone-200"
+            />
+          ))}
+        </div>
+      }
+      error={
+        <p className="py-6 text-center text-xs font-semibold text-stone-500">
+          थंबनेल्स लोड करण्यात अडचण आली.
+        </p>
+      }
+    >
+      <div className="grid grid-cols-2 gap-3">
+        {pageNumbers.map((pageNum) => {
+          const isActive = pageNum === activePage;
+          const meta = edition.pages[pageNum - 1];
+          return (
+            <button
+              key={pageNum}
+              type="button"
+              onClick={() => goToPage(pageNum)}
+              className={`group overflow-hidden rounded-xl border text-left transition cursor-pointer ${
+                isActive
+                  ? "border-red-600 bg-red-50/40 ring-2 ring-red-200"
+                  : "border-stone-200 bg-stone-50/60 hover:border-red-300"
+              }`}
+            >
+              <div className="relative flex aspect-[2/3] w-full items-center justify-center overflow-hidden bg-[#fbf8f3]">
+                <Page
+                  pageNumber={pageNum}
+                  width={130}
+                  renderTextLayer={false}
+                  renderAnnotationLayer={false}
+                  loading={
+                    <div className="h-full w-full animate-pulse bg-stone-100" />
+                  }
+                />
+                <span
+                  className={`absolute left-1.5 top-1.5 rounded-md px-2 py-0.5 text-[11px] font-extrabold ${
+                    isActive
+                      ? "bg-red-700 text-white"
+                      : "bg-stone-900/85 text-white"
+                  }`}
+                >
+                  P{pageNum}
+                </span>
+              </div>
+              <div className="p-2">
+                <p className="truncate text-xs font-bold text-stone-900">
+                  {meta ? meta.title : `पान ${toMarathiDigits(pageNum)}`}
+                </p>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </Document>
+  );
+
+  const renderMostReadList = () => (
+    <div className="space-y-3">
+      <p className="text-[11px] font-semibold text-stone-500">
+        आजच्या अंकातील ६ प्रमुख बातम्या — संपूर्ण बातमी वाचण्यासाठी क्लिक करा
+      </p>
+      {edition.mostRead.map((item, idx) => (
+        <div
+          key={item.id}
+          className="rounded-xl border border-stone-200 bg-stone-50/60 p-3 transition hover:border-red-300 hover:bg-red-50/30"
+        >
+          <div className="mb-1 flex items-center justify-between text-[11px] font-bold">
+            <span className="text-red-700">
+              {toMarathiDigits(idx + 1)}. {item.category}
+            </span>
+            <span className="text-stone-500">
+              पान {toMarathiDigits(item.pageNumber)} • {item.views}
+            </span>
+          </div>
+          <h3 className="text-xs font-extrabold leading-snug text-stone-900">
+            {item.title}
+          </h3>
+          <p className="mt-1 text-[11px] leading-relaxed text-stone-600">
+            {item.snippet}
+          </p>
+          <div className="mt-2 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSelectedStory(item)}
+              className="rounded-md bg-stone-900 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-red-700 cursor-pointer"
+            >
+              बातमी वाचा
+            </button>
+            <button
+              type="button"
+              onClick={() => goToPage(Math.min(item.pageNumber, numPages))}
+              className="rounded-md border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-700 transition hover:border-red-400 hover:text-red-700 cursor-pointer"
+            >
+              पान {toMarathiDigits(item.pageNumber)} वर जा
+            </button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+
+  return (
+    <TransformWrapper
+      ref={transformRef}
+      initialScale={1}
+      minScale={1}
+      maxScale={3.5}
+      centerOnInit
+      limitToBounds
+      panning={{
+        disabled: !isZoomed,
+        velocityDisabled: true,
+        releaseAtBounds: true,
+      }}
+      pinch={{ step: 5 }}
+      doubleClick={{ mode: "toggle", step: 0.85, animationTime: 220 }}
+      wheel={{ activationKeys: ["Control", "Meta"] }}
+      onTransform={(_, state) => {
+        setZoomScale(state.scale);
+      }}
+    >
+      <div className="flex min-h-screen flex-col bg-[#efeae1]">
+        {/* Hidden Local PDF File Input */}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="application/pdf"
+          onChange={handleLocalPdfSelect}
+          className="hidden"
+        />
+
+        {/* 1. STICKY TOP TOOLBAR */}
+        <header className="no-print sticky top-0 z-40 border-b border-stone-300 bg-white/95 backdrop-blur-md shadow-xs">
+          <div className="mx-auto flex max-w-[1480px] flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-5">
+            {/* Left: Home Link + Active Edition Date Badge */}
+            <div className="flex items-center gap-2 sm:gap-3">
+              <Link
+                href="/"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-bold text-stone-800 transition hover:border-red-300 hover:bg-red-50 hover:text-red-700 sm:text-sm"
+              >
+                <Home className="h-4 w-4" />
+                <span>मुखपृष्ठ</span>
+              </Link>
+
+              <div className="hidden items-center gap-2.5 border-l border-stone-200 pl-3 md:flex">
+                <img
+                  src={NEWSPAPER_INFO.logoUrl}
+                  alt={NEWSPAPER_INFO.name}
+                  className="h-8 w-auto object-contain"
+                />
+                <div className="flex flex-col">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-2.5 py-0.5 text-[11px] font-extrabold text-red-800">
+                    <Calendar className="h-3 w-3" />
+                    <span>{edition.displayDate}</span>
+                  </span>
+                  <span className="mt-0.5 px-1 text-[11px] font-medium text-stone-500">
+                    {customFileName ?? edition.editionLabel}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Center: Horizontally Scrollable Dynamic Page Pills + Counter */}
+            <div className="order-3 flex w-full items-center justify-center gap-2 border-t border-stone-100 pt-2 sm:order-2 sm:w-auto sm:border-t-0 sm:pt-0">
+              <div
+                className="flex max-w-[calc(100vw-110px)] items-center gap-1 overflow-x-auto rounded-xl border border-stone-200 bg-stone-100 p-1 sm:max-w-[340px] md:max-w-[420px]"
+                role="tablist"
+                aria-label="पाने निवडा"
+              >
+                {pageNumbers.map((pageNum) => {
+                  const isActive = pageNum === activePage;
+                  return (
+                    <button
+                      key={pageNum}
+                      type="button"
+                      onClick={() => goToPage(pageNum)}
+                      className={`shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-extrabold transition cursor-pointer sm:px-3 ${
+                        isActive
+                          ? "bg-red-700 text-white shadow-xs"
+                          : "text-stone-700 hover:bg-white hover:text-stone-900"
+                      }`}
+                    >
+                      P{pageNum}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <span
+                className="shrink-0 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 font-mono text-xs font-bold text-stone-800"
+                aria-label="सध्याचे पान"
+              >
+                {formattedCounter}
+              </span>
+            </div>
+
+            {/* Right: Zoom Controls + WhatsApp Share + Download PDF + Sidebar Toggle */}
+            <div className="order-2 flex items-center gap-1.5 sm:order-3">
+              <ZoomToolbarControls
+                scale={zoomScale}
+                onResetState={() => setZoomScale(1)}
+              />
+
+              <button
+                type="button"
+                onClick={handleWhatsAppShare}
+                title="WhatsApp वर शेअर करा"
+                aria-label="WhatsApp वर शेअर करा"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-2 text-xs font-bold text-emerald-800 transition hover:bg-emerald-600 hover:text-white cursor-pointer"
+              >
+                <Share2 className="h-4 w-4" />
+                <span className="hidden xl:inline">शेअर</span>
+              </button>
+
+              <a
+                href={pdfSource}
+                download={customFileName ?? `Dainik-Shodhkarya-${edition.date}.pdf`}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-stone-900 px-3 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-red-700"
+                title="PDF डाउनलोड करा"
+              >
+                <Download className="h-4 w-4" />
+                <span className="hidden sm:inline">PDF डाउनलोड</span>
+              </a>
+
+              <button
+                type="button"
+                onClick={() => setSidebarOpen((prev) => !prev)}
+                title={sidebarOpen ? "साइडबार लपवा" : "साइडबार दाखवा"}
+                aria-label={sidebarOpen ? "साइडबार लपवा" : "साइडबार दाखवा"}
+                className="hidden items-center justify-center rounded-xl border border-stone-200 bg-white p-2 text-stone-700 transition hover:bg-stone-100 lg:inline-flex cursor-pointer"
+              >
+                {sidebarOpen ? (
+                  <PanelRightClose className="h-4 w-4" />
+                ) : (
+                  <PanelRightOpen className="h-4 w-4" />
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* Secondary Quick Date, Edition & Local PDF Test Strip */}
+          <div className="border-t border-stone-100 bg-stone-50/90">
+            <div className="mx-auto flex max-w-[1480px] flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-xs sm:px-5">
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-stone-800 md:hidden">
+                  {edition.displayDate}
+                </span>
+                <span className="hidden font-semibold text-stone-600 md:inline">
+                  पिंच-टू-झूम, डबल-टॅप झूम व ← / → कीबोर्ड नेव्हिगेशन उपलब्ध
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex items-center gap-1 rounded-md border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-700 transition hover:border-red-400 hover:text-red-700 cursor-pointer"
+                >
+                  <FileUp className="h-3.5 w-3.5 text-red-700" />
+                  <span>स्थानिक PDF तपासा</span>
+                </button>
+
+                {customFileName && (
+                  <button
+                    type="button"
+                    onClick={handleResetToSamplePdf}
+                    className="rounded-md bg-amber-100 px-2 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-200 cursor-pointer"
+                  >
+                    मूळ अंकावर परत या
+                  </button>
+                )}
+
+                <select
+                  aria-label="आवृत्ती बदला"
+                  value={activeEditionId}
+                  onChange={(e) =>
+                    updateRoute(activeDate, e.target.value, activePage)
+                  }
+                  className="rounded-md border border-stone-200 bg-white px-2 py-1 text-xs font-semibold text-stone-800 outline-none focus:border-red-600"
+                >
+                  {EDITIONS.map((ed) => (
+                    <option key={ed.id} value={ed.id}>
+                      {ed.label}
+                    </option>
+                  ))}
+                </select>
+
+                <input
+                  aria-label="तारीख बदला"
+                  type="date"
+                  min="2026-01-01"
+                  max={TODAY_DATE}
+                  value={activeDate}
+                  onChange={(e) => {
+                    if (e.target.value) {
+                      updateRoute(e.target.value, activeEditionId, 1);
+                    }
+                  }}
+                  className="rounded-md border border-stone-200 bg-white px-2 py-0.5 text-xs font-semibold text-stone-800 outline-none focus:border-red-600"
+                />
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {/* MAIN BODY */}
+        <main className="mx-auto w-full max-w-[1480px] flex-1 space-y-5 px-3 py-4 sm:px-5 sm:py-5">
+          {/* AD SLOT 1: TOP LEADERBOARD */}
+          <AdSlot variant="leaderboard" slotLabel="Advertisement • जाहिरात" />
+
+          {/* READER + DESKTOP COLLAPSIBLE SIDEBAR */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+            {/* MAIN READER CANVAS */}
+            <section
+              ref={canvasContainerRef}
+              className={`relative rounded-2xl border border-stone-300 bg-[#e4ddd0] p-2.5 shadow-inner sm:p-4 ${
+                sidebarOpen ? "lg:col-span-8" : "lg:col-span-12"
+              }`}
+            >
+              {/* Floating Left / Right Edge Arrows */}
+              <button
+                type="button"
+                onClick={() => goToPage(activePage - 1)}
+                disabled={activePage <= 1}
+                aria-label="मागील पान"
+                title="मागील पान"
+                className="absolute left-3 top-1/2 z-20 -translate-y-1/2 rounded-full border border-stone-300 bg-white/95 p-2.5 text-stone-800 shadow-lg backdrop-blur-xs transition hover:bg-red-700 hover:text-white disabled:pointer-events-none disabled:opacity-30 sm:left-5 sm:p-3 cursor-pointer"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => goToPage(activePage + 1)}
+                disabled={activePage >= numPages}
+                aria-label="पुढील पान"
+                title="पुढील पान"
+                className="absolute right-3 top-1/2 z-20 -translate-y-1/2 rounded-full border border-stone-300 bg-white/95 p-2.5 text-stone-800 shadow-lg backdrop-blur-xs transition hover:bg-red-700 hover:text-white disabled:pointer-events-none disabled:opacity-30 sm:right-5 sm:p-3 cursor-pointer"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+
+              {/* Zoom / Pan Canvas Wrapper */}
+              <div
+                className={`relative flex min-h-[460px] items-center justify-center overflow-hidden rounded-xl border border-stone-300 bg-[#d8d0c2] ${
+                  isZoomed ? "cursor-grab active:cursor-grabbing" : "touch-pan-y"
+                }`}
+              >
+                {pdfLoadError ? (
+                  <div className="mx-auto max-w-md rounded-2xl border border-amber-200 bg-white p-6 text-center shadow-md m-6">
+                    <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+                      <AlertTriangle className="h-6 w-6" />
+                    </div>
+                    <h2 className="text-base font-extrabold text-stone-900">
+                      PDF फाइल लोड होऊ शकली नाही
+                    </h2>
+                    <p className="mt-1.5 text-xs leading-relaxed text-stone-600">
+                      {pdfLoadError} — आपण खालील बटणावरून आपली स्थानिक PDF फाइल निवडून ती रीडरमध्ये तपासून पाहू शकता.
+                    </p>
+                    <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-red-700 px-4 py-2 text-xs font-bold text-white hover:bg-red-800 cursor-pointer"
+                      >
+                        <FileUp className="h-4 w-4" />
+                        <span>स्थानिक PDF अपलोड करा</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleResetToSamplePdf}
+                        className="rounded-xl border border-stone-300 bg-stone-50 px-4 py-2 text-xs font-bold text-stone-700 hover:bg-stone-100 cursor-pointer"
+                      >
+                        पुन्हा प्रयत्न करा
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <TransformComponent
+                    wrapperStyle={{
+                      width: "100%",
+                      height: "100%",
+                      touchAction: isZoomed ? "none" : "pan-y",
+                    }}
+                    contentStyle={{
+                      width: "100%",
+                      display: "flex",
+                      justifyContent: "center",
+                    }}
+                  >
+                    <div className="py-2 sm:py-4">
+                      <Document
+                        file={pdfSource}
+                        onLoadSuccess={({ numPages: loadedPages }) => {
+                          setPdfLoadError(null);
+                          setNumPages(loadedPages);
+                        }}
+                        onLoadError={(err) => {
+                          setPdfLoadError(
+                            err?.message || "नमुना PDF लोड करताना त्रुटी आली."
+                          );
+                        }}
+                        loading={
+                          <div
+                            style={{ width: pageWidth }}
+                            className="aspect-[2/3] animate-pulse rounded-lg bg-[#fbf8f3] p-6 shadow-xl"
+                          >
+                            <div className="h-8 w-2/3 rounded bg-stone-200" />
+                            <div className="mt-4 h-4 w-1/2 rounded bg-stone-200" />
+                            <div className="mt-6 grid grid-cols-3 gap-4">
+                              <div className="h-64 rounded bg-stone-200" />
+                              <div className="h-64 rounded bg-stone-200" />
+                              <div className="h-64 rounded bg-stone-200" />
+                            </div>
+                          </div>
+                        }
+                      >
+                        <AnimatePresence mode="wait">
+                          <motion.div
+                            key={`${pdfSource}-${activeDate}-${activePage}`}
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.18 }}
+                            className="overflow-hidden rounded-lg bg-[#fbf8f3] shadow-2xl ring-1 ring-stone-300"
+                          >
+                            {/* Dynamic Date/Edition Masthead Strip */}
+                            <div className="flex items-center justify-between border-b border-stone-300 bg-stone-100 px-3 py-1.5 text-[11px] font-bold text-stone-700">
+                              <span>
+                                {NEWSPAPER_INFO.name} • {edition.editionLabel}
+                              </span>
+                              <span>
+                                {edition.displayDate} | पान{" "}
+                                {toMarathiDigits(activePage)} /{" "}
+                                {toMarathiDigits(numPages)}
+                              </span>
+                            </div>
+
+                            <Page
+                              pageNumber={activePage}
+                              width={pageWidth}
+                              renderTextLayer
+                              renderAnnotationLayer
+                              loading={
+                                <div
+                                  style={{ width: pageWidth }}
+                                  className="flex aspect-[2/3] items-center justify-center bg-[#fbf8f3] text-xs font-bold text-stone-500"
+                                >
+                                  पान {toMarathiDigits(activePage)} लोड होत आहे...
+                                </div>
+                              }
+                            />
+                          </motion.div>
+                        </AnimatePresence>
+                      </Document>
+                    </div>
+                  </TransformComponent>
+                )}
+              </div>
+
+              {/* Bottom Status Row */}
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] font-semibold text-stone-600">
+                <span>
+                  {isZoomed
+                    ? "ड्रॅग करून पान हलवा • डबल-टॅप किंवा रीसेट बटणाने १x वर या"
+                    : "झूम करण्यासाठी डबल-टॅप करा, पिंच करा किंवा + बटण दाबा"}
+                </span>
+                <span>
+                  पान {toMarathiDigits(activePage)} / {toMarathiDigits(numPages)}
+                </span>
+              </div>
+            </section>
+
+            {/* DESKTOP COLLAPSIBLE RIGHT SIDEBAR */}
+            {sidebarOpen && (
+              <aside className="hidden space-y-5 lg:col-span-4 lg:block">
+                <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
+                  <div className="grid grid-cols-2 gap-1 border-b border-stone-200 bg-stone-50 p-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("pages")}
+                      className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-extrabold transition cursor-pointer ${
+                        activeTab === "pages"
+                          ? "bg-white text-red-700 shadow-xs ring-1 ring-stone-200"
+                          : "text-stone-600 hover:text-stone-900"
+                      }`}
+                    >
+                      <BookOpen className="h-4 w-4" />
+                      <span>पाने (Pages)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("mostRead")}
+                      className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-extrabold transition cursor-pointer ${
+                        activeTab === "mostRead"
+                          ? "bg-white text-red-700 shadow-xs ring-1 ring-stone-200"
+                          : "text-stone-600 hover:text-stone-900"
+                      }`}
+                    >
+                      <Flame className="h-4 w-4" />
+                      <span>सर्वाधिक वाचलेल्या</span>
+                    </button>
+                  </div>
+
+                  <div className="max-h-[600px] overflow-y-auto p-4">
+                    {activeTab === "pages"
+                      ? renderPagesThumbnails()
+                      : renderMostReadList()}
+                  </div>
+                </div>
+
+                {/* AD SLOT 2: DESKTOP SIDEBAR SQUARE/RECTANGLE */}
+                <AdSlot variant="sidebar" slotLabel="Advertisement • जाहिरात" />
+              </aside>
+            )}
+          </div>
+
+          {/* MOBILE BOTTOM TABBED PANEL + DRAWER TOGGLE */}
+          <section className="lg:hidden">
+            <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
+              <div className="grid grid-cols-2 gap-1 border-b border-stone-200 bg-stone-50 p-1.5">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("pages")}
+                  className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-extrabold transition cursor-pointer ${
+                    activeTab === "pages"
+                      ? "bg-white text-red-700 shadow-xs ring-1 ring-stone-200"
+                      : "text-stone-600"
+                  }`}
+                >
+                  <BookOpen className="h-4 w-4" />
+                  <span>पाने (Pages)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("mostRead")}
+                  className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-extrabold transition cursor-pointer ${
+                    activeTab === "mostRead"
+                      ? "bg-white text-red-700 shadow-xs ring-1 ring-stone-200"
+                      : "text-stone-600"
+                  }`}
+                >
+                  <Flame className="h-4 w-4" />
+                  <span>सर्वाधिक वाचलेल्या</span>
+                </button>
+              </div>
+              <div className="p-4">
+                {activeTab === "pages"
+                  ? renderPagesThumbnails()
+                  : renderMostReadList()}
+              </div>
+            </div>
+
+            {/* Mobile Floating Quick Drawer Trigger */}
+            <div className="fixed bottom-4 right-4 z-30">
+              <button
+                type="button"
+                onClick={() => setMobileDrawerOpen(true)}
+                className="inline-flex items-center gap-2 rounded-full bg-stone-900 px-4 py-2.5 text-xs font-extrabold text-white shadow-xl ring-2 ring-white/80 hover:bg-red-700 cursor-pointer"
+              >
+                <BookOpen className="h-4 w-4 text-red-400" />
+                <span>पाने व बातम्या</span>
+              </button>
+            </div>
+          </section>
+
+          {/* AD SLOT 3: BOTTOM BANNER */}
+          <AdSlot variant="banner" slotLabel="Advertisement • जाहिरात" />
+        </main>
+
+        {/* MOBILE BOTTOM DRAWER */}
+        <AnimatePresence>
+          {mobileDrawerOpen && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setMobileDrawerOpen(false)}
+              className="fixed inset-0 z-50 flex items-end bg-black/50 backdrop-blur-xs lg:hidden"
+            >
+              <motion.div
+                initial={{ y: "100%" }}
+                animate={{ y: 0 }}
+                exit={{ y: "100%" }}
+                transition={{ type: "spring", damping: 28, stiffness: 300 }}
+                onClick={(e) => e.stopPropagation()}
+                className="max-h-[82vh] w-full overflow-hidden rounded-t-3xl bg-white shadow-2xl"
+              >
+                <div className="flex items-center justify-between border-b border-stone-200 px-4 py-3">
+                  <span className="text-sm font-extrabold text-stone-900">
+                    {activeTab === "pages"
+                      ? "सर्व पाने निवडा"
+                      : "सर्वाधिक वाचलेल्या बातम्या"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setMobileDrawerOpen(false)}
+                    aria-label="बंद करा"
+                    className="rounded-lg p-1.5 text-stone-500 hover:bg-stone-100"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-1 border-b border-stone-100 bg-stone-50 p-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("pages")}
+                    className={`rounded-xl py-2 text-xs font-extrabold ${
+                      activeTab === "pages"
+                        ? "bg-white text-red-700 shadow-xs"
+                        : "text-stone-600"
+                    }`}
+                  >
+                    पाने (Pages)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("mostRead")}
+                    className={`rounded-xl py-2 text-xs font-extrabold ${
+                      activeTab === "mostRead"
+                        ? "bg-white text-red-700 shadow-xs"
+                        : "text-stone-600"
+                    }`}
+                  >
+                    सर्वाधिक वाचलेल्या
+                  </button>
+                </div>
+                <div className="max-h-[62vh] overflow-y-auto p-4">
+                  {activeTab === "pages"
+                    ? renderPagesThumbnails()
+                    : renderMostReadList()}
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* ARTICLE MODAL FOR MOST READ SNIPPETS */}
+        <AnimatePresence>
+          {selectedStory && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setSelectedStory(null)}
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+            >
+              <motion.div
+                initial={{ scale: 0.96, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.96, opacity: 0 }}
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl"
+              >
+                <div className="mb-3 flex items-start justify-between gap-3 border-b border-stone-200 pb-3">
+                  <div>
+                    <span className="inline-block rounded-md bg-red-100 px-2.5 py-0.5 text-xs font-extrabold text-red-800">
+                      {selectedStory.category} • पान{" "}
+                      {toMarathiDigits(selectedStory.pageNumber)}
+                    </span>
+                    <h2 className="mt-2 font-serif text-xl font-extrabold leading-snug text-stone-900">
+                      {selectedStory.title}
+                    </h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedStory(null)}
+                    aria-label="बंद करा"
+                    className="rounded-lg p-1.5 text-stone-500 hover:bg-stone-100 cursor-pointer"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+
+                <p className="text-sm leading-relaxed text-stone-700">
+                  {selectedStory.fullText}
+                </p>
+
+                <div className="mt-5 flex items-center justify-between border-t border-stone-100 pt-4">
+                  <span className="text-xs font-semibold text-stone-500">
+                    {edition.displayDate} • {NEWSPAPER_INFO.name}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      goToPage(Math.min(selectedStory.pageNumber, numPages));
+                      setSelectedStory(null);
+                    }}
+                    className="rounded-lg bg-red-700 px-4 py-2 text-xs font-bold text-white hover:bg-red-800 cursor-pointer"
+                  >
+                    मूळ पान {toMarathiDigits(selectedStory.pageNumber)} पहा
+                  </button>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </TransformWrapper>
+  );
+}

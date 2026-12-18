@@ -12,7 +12,7 @@ interface AdSlotProps {
 export function AdSlot({
   variant = "leaderboard",
   className = "",
-  slotLabel = "जाहिरात",
+  slotLabel = "Advertisement • जाहिरात",
 }: AdSlotProps) {
   if (variant === "sidebar") {
     return (
@@ -24,7 +24,7 @@ export function AdSlot({
           <span>{slotLabel}</span>
           <span>३०० × २५०</span>
         </div>
-        <div className="flex min-h-[220px] flex-col items-center justify-center rounded-lg border border-dashed border-stone-300 bg-gradient-to-br from-amber-50/70 via-white to-red-50/60 p-5 text-center">
+        <div className="flex min-h-[230px] flex-col items-center justify-center rounded-lg border border-dashed border-stone-300 bg-gradient-to-br from-amber-50/70 via-white to-red-50/60 p-5 text-center">
           <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-red-100 text-red-700">
             <Megaphone className="h-5 w-5" />
           </div>
@@ -45,6 +45,9 @@ export function AdSlot({
     );
   }
 
+  const sizeHint =
+    variant === "leaderboard" ? "७२८ × ९० लीडरबोर्ड" : "९७० × ९० तळ बॅनर";
+
   return (
     <aside
       aria-label="Advertisement"
@@ -52,9 +55,9 @@ export function AdSlot({
     >
       <div className="mb-1.5 flex items-center justify-between px-1 text-[10px] font-semibold tracking-wider text-stone-400">
         <span>{slotLabel}</span>
-        <span>{variant === "leaderboard" ? "७२८ × ९० लीडरबोर्ड" : "९७० × ९० बॅनर"}</span>
+        <span>{sizeHint}</span>
       </div>
-      <div className="flex min-h-[84px] flex-col items-center justify-between gap-3 rounded-lg border border-dashed border-stone-300 bg-gradient-to-r from-stone-50 via-red-50/40 to-amber-50/50 px-4 py-3 sm:flex-row">
+      <div className="flex min-h-[82px] flex-col items-center justify-between gap-3 rounded-lg border border-dashed border-stone-300 bg-gradient-to-r from-stone-50 via-red-50/40 to-amber-50/50 px-4 py-3 sm:flex-row">
         <div className="flex items-center gap-3 text-center sm:text-left">
           <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-red-700 text-white sm:flex">
             <Megaphone className="h-5 w-5" />
