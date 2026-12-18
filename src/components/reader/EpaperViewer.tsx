@@ -40,6 +40,8 @@ import {
   isDateAvailable,
   toMarathiDigits,
 } from "@/lib/epaper-data";
+import { createClient } from "@/lib/supabase/client";
+import { EditionRecord, isSupabaseConfigured } from "@/lib/supabase/config";
 import { AdSlot } from "@/components/AdSlot";
 
 // Configure PDF.js v11 worker from local public copy (exact match for installed pdfjs-dist)
@@ -114,6 +116,7 @@ export default function EpaperViewer() {
   }, [rawPage, numPages]);
 
   const [pdfSource, setPdfSource] = useState<string>(SAMPLE_PDF_URL);
+  const [remoteEdition, setRemoteEdition] = useState<EditionRecord | null>(null);
   const [customFileName, setCustomFileName] = useState<string | null>(null);
   const [pdfLoadError, setPdfLoadError] = useState<string | null>(null);
 
@@ -132,6 +135,37 @@ export default function EpaperViewer() {
     () => getEditionByDate(activeDate, activeEditionId),
     [activeDate, activeEditionId]
   );
+
+  // Fetch uploaded edition PDF from Supabase when configured
+  useEffect(() => {
+    if (customFileName) return;
+    if (!isSupabaseConfigured()) return;
+
+    let cancelled = false;
+    const supabase = createClient();
+
+    supabase
+      .from("editions")
+      .select("*")
+      .eq("publish_date", rawDate)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        if (!error && data && (data as EditionRecord).file_url) {
+          const rec = data as EditionRecord;
+          setRemoteEdition(rec);
+          setPdfSource(rec.file_url);
+          setPdfLoadError(null);
+        } else {
+          setRemoteEdition(null);
+          setPdfSource(SAMPLE_PDF_URL);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [rawDate, customFileName]);
 
   // Clean up object URL if user uploaded a local PDF
   useEffect(() => {
@@ -314,6 +348,14 @@ export default function EpaperViewer() {
 
   const renderMostReadList = () => (
     <div className="space-y-3">
+      {remoteEdition?.summary && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs leading-relaxed text-stone-800">
+          <span className="mb-1 block text-[11px] font-extrabold text-amber-900">
+            आजच्या अंकाचा सारांश
+          </span>
+          {remoteEdition.summary}
+        </div>
+      )}
       <p className="text-[11px] font-semibold text-stone-500">
         आजच्या अंकातील ६ प्रमुख बातम्या — संपूर्ण बातमी वाचण्यासाठी क्लिक करा
       </p>
@@ -412,7 +454,7 @@ export default function EpaperViewer() {
                     <span>{edition.displayDate}</span>
                   </span>
                   <span className="mt-0.5 px-1 text-[11px] font-medium text-stone-500">
-                    {customFileName ?? edition.editionLabel}
+                    {customFileName ?? remoteEdition?.title ?? edition.editionLabel}
                   </span>
                 </div>
               </div>
@@ -685,10 +727,11 @@ export default function EpaperViewer() {
                             {/* Dynamic Date/Edition Masthead Strip */}
                             <div className="flex items-center justify-between border-b border-stone-300 bg-stone-100 px-3 py-1.5 text-[11px] font-bold text-stone-700">
                               <span>
-                                {NEWSPAPER_INFO.name} • {edition.editionLabel}
+                                {NEWSPAPER_INFO.name} •{" "}
+                                {remoteEdition?.title ?? edition.editionLabel}
                               </span>
                               <span>
-                                {edition.displayDate} | पान{" "}
+                                {remoteEdition?.publish_date ?? edition.displayDate} | पान{" "}
                                 {toMarathiDigits(activePage)} /{" "}
                                 {toMarathiDigits(numPages)}
                               </span>

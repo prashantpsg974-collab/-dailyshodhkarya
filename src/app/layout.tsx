@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Noto_Sans_Devanagari, Noto_Serif_Devanagari } from "next/font/google";
+import { Toaster } from "sonner";
 import "./globals.css";
 
 const notoSans = Noto_Sans_Devanagari({
@@ -32,6 +33,7 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col bg-[#f6f4ef] text-stone-900 font-sans">
         {children}
+        <Toaster position="top-center" richColors />
       </body>
     </html>
   );

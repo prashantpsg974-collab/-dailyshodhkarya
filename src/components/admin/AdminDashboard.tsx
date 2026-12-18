@@ -1,0 +1,753 @@
+"use client";
+
+import React, { useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import {
+  BookOpen,
+  Calendar,
+  CheckCircle2,
+  ExternalLink,
+  FileText,
+  FileUp,
+  Home,
+  Loader2,
+  LogOut,
+  Trash2,
+  UploadCloud,
+  X,
+} from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import {
+  EPAPERS_BUCKET,
+  EditionRecord,
+  extractStoragePathFromUrl,
+} from "@/lib/supabase/config";
+import {
+  NEWSPAPER_INFO,
+  formatMarathiDate,
+  toMarathiDigits,
+} from "@/lib/epaper-data";
+
+interface AdminDashboardProps {
+  userEmail: string;
+  initialEditions: EditionRecord[];
+}
+
+function getLocalTodayIso(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function buildCleanEditionSlug(title: string): string {
+  const ascii = title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  if (!ascii || ascii === "main-edition") return "main";
+  return ascii.slice(0, 32);
+}
+
+function formatFileSizeMb(bytes: number): string {
+  const mb = bytes / (1024 * 1024);
+  return `${mb.toFixed(2)} MB`;
+}
+
+export function AdminDashboard({
+  userEmail,
+  initialEditions,
+}: AdminDashboardProps) {
+  const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [editions, setEditions] = useState<EditionRecord[]>(initialEditions);
+  const [publishDate, setPublishDate] = useState<string>(getLocalTodayIso);
+  const [title, setTitle] = useState<string>("Main Edition");
+  const [summary, setSummary] = useState<string>("");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+
+  const [uploadStep, setUploadStep] = useState<
+    "idle" | "uploading" | "saving" | "done"
+  >("idle");
+  const [isLoggingOut, setIsLoggingOut] = useState<boolean>(false);
+
+  const [deleteTarget, setDeleteTarget] = useState<EditionRecord | null>(null);
+  const [isDeleting, setIsDeleting] = useState<boolean>(false);
+
+  const isSubmitting = uploadStep === "uploading" || uploadStep === "saving";
+
+  const progressPercent = useMemo(() => {
+    if (uploadStep === "uploading") return 50;
+    if (uploadStep === "saving") return 88;
+    if (uploadStep === "done") return 100;
+    return 0;
+  }, [uploadStep]);
+
+  const handleLogout = async () => {
+    setIsLoggingOut(true);
+    try {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+      toast.success("यशस्वीरित्या लॉगआउट झाले.");
+      router.push("/admin/login");
+      router.refresh();
+    } catch {
+      toast.error("लॉगआउट करताना त्रुटी आली.");
+      setIsLoggingOut(false);
+    }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] ?? null;
+    if (!file) {
+      setSelectedFile(null);
+      return;
+    }
+    if (
+      file.type !== "application/pdf" &&
+      !file.name.toLowerCase().endsWith(".pdf")
+    ) {
+      toast.error("कृपया फक्त PDF फाइल (.pdf) निवडा.");
+      e.target.value = "";
+      return;
+    }
+    setSelectedFile(file);
+  };
+
+  const handleUploadSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!publishDate) {
+      toast.error("कृपया अंकाची तारीख निवडा.");
+      return;
+    }
+    if (!title.trim()) {
+      toast.error("कृपया आवृत्तीचे नाव (Title) लिहा.");
+      return;
+    }
+    if (!selectedFile) {
+      toast.error("कृपया अपलोड करण्यासाठी PDF फाइल निवडा.");
+      return;
+    }
+
+    const supabase = createClient();
+    const cleanSlug = buildCleanEditionSlug(title);
+    const storagePath = `editions/${publishDate}-${cleanSlug}.pdf`;
+
+    try {
+      setUploadStep("uploading");
+
+      // 1. Upload PDF to Supabase Storage bucket 'epapers' (upsert: true)
+      const { error: uploadError } = await supabase.storage
+        .from(EPAPERS_BUCKET)
+        .upload(storagePath, selectedFile, {
+          upsert: true,
+          contentType: "application/pdf",
+          cacheControl: "3600",
+        });
+
+      if (uploadError) {
+        throw new Error(`Storage upload failed: ${uploadError.message}`);
+      }
+
+      // 2. Get public URL
+      const { data: publicData } = supabase.storage
+        .from(EPAPERS_BUCKET)
+        .getPublicUrl(storagePath);
+
+      const fileUrl = publicData.publicUrl;
+      setUploadStep("saving");
+
+      // 3. Upsert or update existing row for publish_date in public.editions
+      const { data: existingRow, error: lookupError } = await supabase
+        .from("editions")
+        .select("id")
+        .eq("publish_date", publishDate)
+        .maybeSingle();
+
+      if (lookupError) {
+        throw new Error(`Database lookup failed: ${lookupError.message}`);
+      }
+
+      const payload = {
+        title: title.trim(),
+        publish_date: publishDate,
+        file_url: fileUrl,
+        summary: summary.trim() || null,
+      };
+
+      let savedRecord: EditionRecord | null = null;
+
+      if (existingRow?.id) {
+        const { data, error } = await supabase
+          .from("editions")
+          .update(payload)
+          .eq("id", existingRow.id)
+          .select("*")
+          .single();
+        if (error) throw new Error(error.message);
+        savedRecord = data as EditionRecord;
+      } else {
+        const { data, error } = await supabase
+          .from("editions")
+          .insert(payload)
+          .select("*")
+          .single();
+        if (error) throw new Error(error.message);
+        savedRecord = data as EditionRecord;
+      }
+
+      setUploadStep("done");
+
+      if (savedRecord) {
+        setEditions((prev) => {
+          const filtered = prev.filter(
+            (item) =>
+              item.id !== savedRecord!.id &&
+              item.publish_date !== savedRecord!.publish_date
+          );
+          return [savedRecord!, ...filtered].sort((a, b) =>
+            b.publish_date.localeCompare(a.publish_date)
+          );
+        });
+      }
+
+      const targetReaderUrl = `/reader?date=${publishDate}`;
+      toast.success("आजचा अंक यशस्वीरित्या प्रकाशित झाला!", {
+        description: `${publishDate} • ${title.trim()}`,
+        duration: 6000,
+        action: {
+          label: "ई-पेपर पहा",
+          onClick: () => router.push(targetReaderUrl),
+        },
+      });
+
+      setSelectedFile(null);
+      setSummary("");
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+      setTimeout(() => setUploadStep("idle"), 1500);
+    } catch (err) {
+      setUploadStep("idle");
+      const msg =
+        err instanceof Error ? err.message : "अंक अपलोड करताना त्रुटी आली.";
+      toast.error(msg);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setIsDeleting(true);
+    const supabase = createClient();
+
+    try {
+      const storagePath = extractStoragePathFromUrl(deleteTarget.file_url);
+      if (storagePath) {
+        const { error: storageErr } = await supabase.storage
+          .from(EPAPERS_BUCKET)
+          .remove([storagePath]);
+        if (storageErr) {
+          throw new Error(`Storage delete failed: ${storageErr.message}`);
+        }
+      }
+
+      const { error: dbErr } = await supabase
+        .from("editions")
+        .delete()
+        .eq("id", deleteTarget.id);
+
+      if (dbErr) {
+        throw new Error(`Database delete failed: ${dbErr.message}`);
+      }
+
+      setEditions((prev) =>
+        prev.filter((item) => item.id !== deleteTarget.id)
+      );
+      toast.success(`${deleteTarget.publish_date} चा अंक हटवला आहे.`);
+      setDeleteTarget(null);
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "अंक हटवताना त्रुटी आली.";
+      toast.error(msg);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#f6f4ef]">
+      {/* ADMIN HEADER */}
+      <header className="sticky top-0 z-30 border-b border-stone-200 bg-white/95 backdrop-blur-md shadow-xs">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <div className="flex items-center gap-3">
+            <Link
+              href="/"
+              className="overflow-hidden rounded-lg border border-stone-200 bg-white p-1"
+            >
+              <img
+                src={NEWSPAPER_INFO.logoUrl}
+                alt={NEWSPAPER_INFO.name}
+                className="h-9 w-auto object-contain"
+              />
+            </Link>
+            <div>
+              <h1 className="text-sm font-extrabold text-stone-900 sm:text-base">
+                संपादकीय अ‍ॅडमिन डॅशबोर्ड
+              </h1>
+              <p className="text-[11px] font-medium text-stone-500">
+                लॉगिन: <span className="text-stone-800">{userEmail}</span>
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-bold text-stone-700 transition hover:bg-stone-100"
+            >
+              <Home className="h-4 w-4" />
+              <span className="hidden sm:inline">मुखपृष्ठ</span>
+            </Link>
+            <Link
+              href="/reader"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-bold text-stone-700 transition hover:bg-stone-100"
+            >
+              <BookOpen className="h-4 w-4" />
+              <span className="hidden sm:inline">ई-पेपर रीडर</span>
+            </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={isLoggingOut}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-stone-900 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-red-700 disabled:opacity-60 cursor-pointer"
+            >
+              {isLoggingOut ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <LogOut className="h-4 w-4" />
+              )}
+              <span>लॉगआउट (Logout)</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl space-y-8 px-4 py-6 sm:py-8">
+        {/* DAILY UPLOAD FORM */}
+        <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm sm:p-7">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-50 text-red-700">
+                <UploadCloud className="h-6 w-6" />
+              </div>
+              <div>
+                <h2 className="text-lg font-extrabold text-stone-900">
+                  दैनिक अंक अपलोड करा (Daily Upload)
+                </h2>
+                <p className="text-xs text-stone-500">
+                  मोबाईल किंवा संगणकावरून आजचा ई-पेपर PDF थेट प्रकाशित करा
+                </p>
+              </div>
+            </div>
+            <span className="rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700">
+              Bucket: {EPAPERS_BUCKET}
+            </span>
+          </div>
+
+          <form onSubmit={handleUploadSubmit} className="space-y-5">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="publish-date"
+                  className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-stone-700"
+                >
+                  <Calendar className="h-3.5 w-3.5 text-red-700" />
+                  <span>अंकाची तारीख (Edition Date)</span>
+                </label>
+                <input
+                  id="publish-date"
+                  type="date"
+                  required
+                  value={publishDate}
+                  onChange={(e) => setPublishDate(e.target.value)}
+                  className="w-full rounded-xl border border-stone-300 bg-stone-50/50 px-3.5 py-2.5 text-sm font-semibold text-stone-900 outline-none focus:border-red-600 focus:bg-white focus:ring-2 focus:ring-red-100"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="edition-title"
+                  className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-stone-700"
+                >
+                  <FileText className="h-3.5 w-3.5 text-red-700" />
+                  <span>आवृत्ती शीर्षक (Edition Title)</span>
+                </label>
+                <input
+                  id="edition-title"
+                  type="text"
+                  required
+                  placeholder="उदा. Main Edition / जालना मुख्य आवृत्ती"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  className="w-full rounded-xl border border-stone-300 bg-stone-50/50 px-3.5 py-2.5 text-sm font-semibold text-stone-900 outline-none focus:border-red-600 focus:bg-white focus:ring-2 focus:ring-red-100"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="edition-summary"
+                className="mb-1.5 block text-xs font-bold text-stone-700"
+              >
+                प्रमुख मथळे / सारांश (Short Headlines / Summary — ऐच्छिक)
+              </label>
+              <textarea
+                id="edition-summary"
+                rows={3}
+                placeholder="आजच्या अंकातील प्रमुख बातम्या थोडक्यात लिहा (SEO व वाचकांसाठी उपयुक्त)..."
+                value={summary}
+                onChange={(e) => setSummary(e.target.value)}
+                className="w-full rounded-xl border border-stone-300 bg-stone-50/50 px-3.5 py-2.5 text-sm text-stone-900 outline-none focus:border-red-600 focus:bg-white focus:ring-2 focus:ring-red-100"
+              />
+            </div>
+
+            {/* PDF File Picker */}
+            <div>
+              <label className="mb-1.5 block text-xs font-bold text-stone-700">
+                ई-पेपर PDF फाइल (.pdf)
+              </label>
+              <div
+                onClick={() => fileInputRef.current?.click()}
+                className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-stone-300 bg-stone-50/70 px-4 py-7 text-center transition hover:border-red-400 hover:bg-red-50/30"
+              >
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".pdf,application/pdf"
+                  onChange={handleFileChange}
+                  className="hidden"
+                />
+                {selectedFile ? (
+                  <div className="flex flex-col items-center gap-2">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+                      <CheckCircle2 className="h-6 w-6" />
+                    </div>
+                    <p className="text-sm font-extrabold text-stone-900 break-all">
+                      {selectedFile.name}
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-full bg-stone-900 px-3 py-0.5 text-xs font-bold text-white">
+                        {formatFileSizeMb(selectedFile.size)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(ev) => {
+                          ev.stopPropagation();
+                          setSelectedFile(null);
+                          if (fileInputRef.current)
+                            fileInputRef.current.value = "";
+                        }}
+                        className="rounded-full border border-stone-300 bg-white px-2.5 py-0.5 text-xs font-bold text-stone-600 hover:bg-stone-100"
+                      >
+                        बदला
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-full bg-red-100 text-red-700">
+                      <FileUp className="h-5 w-5" />
+                    </div>
+                    <p className="text-sm font-bold text-stone-800">
+                      PDF फाइल निवडण्यासाठी येथे टॅप करा
+                    </p>
+                    <p className="mt-1 text-xs text-stone-500">
+                      फक्त .pdf फॉरमॅट • समान तारखेची फाइल असल्यास आपोआप अपडेट होईल
+                    </p>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* Progress Bar */}
+            {uploadStep !== "idle" && (
+              <div className="rounded-xl border border-stone-200 bg-stone-50 p-3.5">
+                <div className="mb-2 flex items-center justify-between text-xs font-bold text-stone-700">
+                  <span>
+                    {uploadStep === "uploading" &&
+                      "१/२: Supabase Storage मध्ये PDF अपलोड होत आहे..."}
+                    {uploadStep === "saving" &&
+                      "२/२: डेटाबेसमध्ये अंकाची नोंद जतन होत आहे..."}
+                    {uploadStep === "done" && "पूर्ण झाले! अंक प्रकाशित झाला."}
+                  </span>
+                  <span>{progressPercent}%</span>
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-stone-200">
+                  <div
+                    className="h-full rounded-full bg-red-700 transition-all duration-300"
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <p className="text-xs text-stone-500">
+                फाइल पाथ:{" "}
+                <code className="rounded bg-stone-100 px-1.5 py-0.5 text-[11px] font-semibold text-stone-700">
+                  editions/{publishDate || "YYYY-MM-DD"}-
+                  {buildCleanEditionSlug(title)}.pdf
+                </code>
+              </p>
+
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-red-700 px-6 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto cursor-pointer"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>अपलोड होत आहे...</span>
+                  </>
+                ) : (
+                  <>
+                    <UploadCloud className="h-4 w-4" />
+                    <span>अंक प्रकाशित करा</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </form>
+        </section>
+
+        {/* MANAGE PAST EDITIONS */}
+        <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm sm:p-7">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-4">
+            <div>
+              <h2 className="text-lg font-extrabold text-stone-900">
+                प्रकाशित अंकांची यादी (Manage Past Editions)
+              </h2>
+              <p className="text-xs text-stone-500">
+                एकूण {toMarathiDigits(editions.length)} अंक उपलब्ध (नवीनतम प्रथम)
+              </p>
+            </div>
+          </div>
+
+          {editions.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-stone-300 bg-stone-50/70 p-8 text-center">
+              <p className="text-sm font-bold text-stone-700">
+                अद्याप कोणताही अंक अपलोड केलेला नाही.
+              </p>
+              <p className="mt-1 text-xs text-stone-500">
+                वरील फॉर्ममधून पहिला ई-पेपर PDF अपलोड करा.
+              </p>
+            </div>
+          ) : (
+            <>
+              {/* Desktop Table */}
+              <div className="hidden overflow-x-auto md:block">
+                <table className="w-full border-collapse text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-stone-200 text-xs font-extrabold uppercase text-stone-500">
+                      <th className="py-3 pr-4">तारीख (Date)</th>
+                      <th className="py-3 px-4">शीर्षक व सारांश (Title)</th>
+                      <th className="py-3 px-4">PDF फाइल</th>
+                      <th className="py-3 pl-4 text-right">कृती (Actions)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-stone-100">
+                    {editions.map((ed) => {
+                      const marathiDate = formatMarathiDate(ed.publish_date);
+                      return (
+                        <tr key={ed.id} className="hover:bg-stone-50/70">
+                          <td className="whitespace-nowrap py-3.5 pr-4 align-top">
+                            <span className="block font-mono text-xs font-bold text-stone-900">
+                              {ed.publish_date}
+                            </span>
+                            <span className="text-[11px] text-stone-500">
+                              {marathiDate.full}
+                            </span>
+                          </td>
+                          <td className="max-w-md py-3.5 px-4 align-top">
+                            <p className="font-bold text-stone-900">
+                              {ed.title}
+                            </p>
+                            {ed.summary && (
+                              <p className="mt-0.5 line-clamp-2 text-xs text-stone-600">
+                                {ed.summary}
+                              </p>
+                            )}
+                          </td>
+                          <td className="whitespace-nowrap py-3.5 px-4 align-top">
+                            <a
+                              href={ed.file_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1 text-xs font-bold text-stone-700 transition hover:border-red-300 hover:text-red-700"
+                            >
+                              <span>PDF लिंक</span>
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          </td>
+                          <td className="whitespace-nowrap py-3.5 pl-4 text-right align-top">
+                            <div className="inline-flex items-center gap-2">
+                              <Link
+                                href={`/reader?date=${ed.publish_date}`}
+                                className="inline-flex items-center gap-1 rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-red-700"
+                              >
+                                <BookOpen className="h-3.5 w-3.5" />
+                                <span>View</span>
+                              </Link>
+                              <button
+                                type="button"
+                                onClick={() => setDeleteTarget(ed)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700 transition hover:bg-red-700 hover:text-white cursor-pointer"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                                <span>Delete</span>
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Stacked Cards */}
+              <div className="space-y-3 md:hidden">
+                {editions.map((ed) => {
+                  const marathiDate = formatMarathiDate(ed.publish_date);
+                  return (
+                    <div
+                      key={ed.id}
+                      className="rounded-xl border border-stone-200 bg-stone-50/60 p-4"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <span className="inline-block rounded-md bg-red-50 px-2 py-0.5 font-mono text-[11px] font-bold text-red-800">
+                            {ed.publish_date}
+                          </span>
+                          <p className="mt-1 text-xs text-stone-500">
+                            {marathiDate.full}
+                          </p>
+                        </div>
+                        <a
+                          href={ed.file_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-700"
+                        >
+                          <span>PDF</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      </div>
+
+                      <h3 className="mt-2 text-sm font-extrabold text-stone-900">
+                        {ed.title}
+                      </h3>
+                      {ed.summary && (
+                        <p className="mt-1 line-clamp-2 text-xs text-stone-600">
+                          {ed.summary}
+                        </p>
+                      )}
+
+                      <div className="mt-3 grid grid-cols-2 gap-2">
+                        <Link
+                          href={`/reader?date=${ed.publish_date}`}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-stone-900 py-2 text-xs font-bold text-white"
+                        >
+                          <BookOpen className="h-3.5 w-3.5" />
+                          <span>View</span>
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(ed)}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-red-50 py-2 text-xs font-bold text-red-700 cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>Delete</span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </section>
+      </main>
+
+      {/* DELETE CONFIRMATION MODAL */}
+      {deleteTarget && (
+        <div
+          onClick={() => !isDeleting && setDeleteTarget(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-extrabold text-stone-900">
+                  अंक कायमचा हटवायचा का?
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-stone-600">
+                  <strong className="text-stone-900">
+                    {deleteTarget.publish_date} ({deleteTarget.title})
+                  </strong>{" "}
+                  हा अंक Supabase Storage (`epapers`) आणि डेटाबेस मधून कायमचा हटवला जाईल.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setDeleteTarget(null)}
+                aria-label="बंद करा"
+                className="rounded-lg p-1 text-stone-400 hover:bg-stone-100 cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="mt-6 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setDeleteTarget(null)}
+                className="rounded-xl border border-stone-300 bg-white px-4 py-2 text-xs font-bold text-stone-700 hover:bg-stone-50 cursor-pointer"
+              >
+                रद्द करा
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={handleConfirmDelete}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-red-700 px-4 py-2 text-xs font-bold text-white hover:bg-red-800 disabled:opacity-60 cursor-pointer"
+              >
+                {isDeleting ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <span>हटवत आहे...</span>
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>हो, Delete करा</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

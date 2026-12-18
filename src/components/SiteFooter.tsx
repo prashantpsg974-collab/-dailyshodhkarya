@@ -50,6 +50,11 @@ export function SiteFooter() {
                   आमच्याविषयी व संपर्क
                 </Link>
               </li>
+              <li>
+                <Link href="/admin" className="hover:text-white transition">
+                  संपादक लॉगिन (Admin)
+                </Link>
+              </li>
             </ul>
           </div>
 
