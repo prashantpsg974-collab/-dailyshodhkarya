@@ -1,52 +1,37 @@
 import type { Metadata } from "next";
-import {
-  Playfair_Display,
-  Source_Serif_4,
-  Plus_Jakarta_Sans,
-  JetBrains_Mono,
-} from "next/font/google";
+import { Noto_Sans_Devanagari, Noto_Serif_Devanagari } from "next/font/google";
 import "./globals.css";
-import { FloatingDemoSwitcher } from "@/components/FloatingDemoSwitcher";
 
-const playfairDisplay = Playfair_Display({
-  variable: "--font-display",
-  subsets: ["latin"],
+const notoSans = Noto_Sans_Devanagari({
+  variable: "--font-devanagari-sans",
+  subsets: ["devanagari", "latin"],
+  weight: ["400", "500", "600", "700", "800"],
+});
+
+const notoSerif = Noto_Serif_Devanagari({
+  variable: "--font-devanagari-serif",
+  subsets: ["devanagari", "latin"],
   weight: ["600", "700", "800"],
 });
 
-const sourceSerif = Source_Serif_4({
-  variable: "--font-serif",
-  subsets: ["latin"],
-  weight: ["400", "600", "700"],
-});
-
-const plusJakarta = Plus_Jakarta_Sans({
-  variable: "--font-sans",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-mono",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-});
-
 export const metadata: Metadata = {
-  title: "The Daily Chronicle — Digital E-Paper Client Pitch",
+  title: "दैनिक शोध कार्य | ई-पेपर जालना — सत्याचा शोध... समाजाचा बोध...",
   description:
-    "Interactive 3-style digital e-paper showcase: Simple & Classic, Animated & Modern, and Interactive Web App.",
+    "दैनिक शोध कार्य (जालना) डिजिटल मराठी ई-पेपर. आजचा अंक, मागील अंक संग्रह आणि ताज्या बातम्या वाचा. संपादक: शेख इलियास अब्बास.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
     <html
-      lang="en"
-      className={`${playfairDisplay.variable} ${sourceSerif.variable} ${plusJakarta.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      lang="mr"
+      className={`${notoSans.variable} ${notoSerif.variable} h-full scroll-smooth antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-white text-zinc-900 font-sans selection:bg-amber-200 selection:text-zinc-950">
+      <body className="min-h-full flex flex-col bg-[#f6f4ef] text-stone-900 font-sans">
         {children}
-        <FloatingDemoSwitcher />
       </body>
     </html>
   );

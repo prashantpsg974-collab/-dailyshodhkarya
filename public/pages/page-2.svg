@@ -1,0 +1,186 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1350" width="900" height="1350">
+  <defs>
+    <style>
+      .sans { font-family: 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', sans-serif; }
+      .serif { font-family: 'Noto Serif Devanagari', 'Noto Sans Devanagari', 'Nirmala UI', serif; }
+      .h1 { font-size: 30px; font-weight: 800; fill: #111111; }
+      .h2 { font-size: 21px; font-weight: 800; fill: #111111; }
+      .kicker { font-size: 12px; font-weight: 800; fill: #c81e1e; }
+      .body { font-size: 13px; fill: #262626; }
+    </style>
+  </defs>
+
+  <rect width="900" height="1350" fill="#fbf8f3"/>
+  <rect x="24" y="24" width="852" height="1302" fill="none" stroke="#1c1917" stroke-width="1.5"/>
+
+  <!-- Running Header -->
+  <rect x="34" y="34" width="832" height="44" fill="#18181b"/>
+  <text x="50" y="61" class="serif" font-size="20" font-weight="800" fill="#ffffff">दैनिक शोध कार्य</text>
+  <text x="450" y="61" text-anchor="middle" class="sans" font-size="14" font-weight="700" fill="#fca5a5">जालना शहर व जिल्हा विशेष</text>
+  <text x="850" y="61" text-anchor="end" class="sans" font-size="14" font-weight="700" fill="#ffffff">पान २</text>
+
+  <!-- Story 1 Top Left -->
+  <g transform="translate(34, 98)">
+    <rect x="0" y="0" width="120" height="22" fill="#c81e1e"/>
+    <text x="60" y="15" text-anchor="middle" class="sans" font-size="12" font-weight="800" fill="#ffffff">बाजार समिती अपडेट</text>
+    <text x="0" y="54" class="serif h1">नवीन मोढा बाजार समितीत</text>
+    <text x="0" y="90" class="serif h1">तूर व सोयाबीनची विक्रमी आवक</text>
+    <text x="0" y="118" class="sans" font-size="14" font-weight="700" fill="#4b5563">शेतमालाला चांगला दर मिळाल्याने शेतकऱ्यांमध्ये समाधानाचे वातावरण</text>
+    <line x1="0" y1="132" x2="540" y2="132" stroke="#d6d3d1" stroke-width="1"/>
+
+    <!-- 2 sub-columns -->
+    <g transform="translate(0, 152)">
+      <text x="0" y="14" class="sans body">जालना येथील नवीन मोढा कृषी उत्पन्न बाजार</text>
+      <text x="0" y="34" class="sans body">समितीत आज तूर, सोयाबीन आणि हरभऱ्याची</text>
+      <text x="0" y="54" class="sans body">मोठी आवक नोंदवली गेली. सकाळपासूनच</text>
+      <text x="0" y="74" class="sans body">वाहन रांगा लागल्या होत्या. व्यापाऱ्यांकडून</text>
+      <text x="0" y="94" class="sans body">मिळालेल्या स्पर्धात्मक बोलीमुळे शेतकऱ्यांना</text>
+      <text x="0" y="114" class="sans body">अपेक्षित भाव मिळाल्याचे दिसून आले.</text>
+      <text x="0" y="144" class="sans body">तूर प्रती क्विंटल ९,२०० ते १०,४५० रुपये</text>
+      <text x="0" y="164" class="sans body">दरात विकली गेली, तर सोयाबीनला ४,६५०</text>
+      <text x="0" y="184" class="sans body">ते ५,१०० रुपयांचा भाव मिळाला. बाजार</text>
+      <text x="0" y="204" class="sans body">समितीने वजनकाटे व पेमेंट पारदर्शक ठेवल्याने</text>
+      <text x="0" y="224" class="sans body">व्यवहारांना वेग आला आहे.</text>
+    </g>
+
+    <line x1="268" y1="146" x2="268" y2="390" stroke="#d6d3d1" stroke-width="1"/>
+
+    <g transform="translate(284, 152)">
+      <rect x="0" y="0" width="256" height="145" fill="#ecfdf5" stroke="#059669" stroke-width="1"/>
+      <text x="128" y="24" text-anchor="middle" class="sans" font-size="14" font-weight="800" fill="#065f46">आजचे जालना बाजारभाव (प्रति क्वि.)</text>
+      <line x1="14" y1="34" x2="242" y2="34" stroke="#a7f3d0" stroke-width="1"/>
+      <text x="16" y="58" class="sans" font-size="13" font-weight="700" fill="#1f2937">• तूर (लाल) : ₹ ९,२०० - १०,४५०</text>
+      <text x="16" y="80" class="sans" font-size="13" font-weight="700" fill="#1f2937">• सोयाबीन : ₹ ४,६५० - ५,१००</text>
+      <text x="16" y="102" class="sans" font-size="13" font-weight="700" fill="#1f2937">• कापूस : ₹ ७,४०० - ७,८५०</text>
+      <text x="16" y="124" class="sans" font-size="13" font-weight="700" fill="#1f2937">• मका : ₹ २,१०० - २,३५०</text>
+
+      <text x="0" y="172" class="sans body">बाजार आवारात पिण्याचे शुद्ध पाणी आणि</text>
+      <text x="0" y="192" class="sans body">विश्रांतीगृहाची सोय उपलब्ध करून देण्यात</text>
+      <text x="0" y="212" class="sans body">आली आहे.</text>
+    </g>
+  </g>
+
+  <line x1="590" y1="96" x2="590" y2="540" stroke="#d6d3d1" stroke-width="1"/>
+
+  <!-- Top Right Box -->
+  <g transform="translate(608, 98)">
+    <rect x="0" y="0" width="258" height="420" fill="#f8fafc" stroke="#334155" stroke-width="1.5"/>
+    <rect x="0" y="0" width="258" height="34" fill="#1e293b"/>
+    <text x="129" y="22" text-anchor="middle" class="sans" font-size="14" font-weight="800" fill="#ffffff">वाहतूक व शहर प्रशासन</text>
+
+    <text x="16" y="64" class="serif h2">बस स्टॅण्ड रोड परिसरात</text>
+    <text x="16" y="90" class="serif h2">नवीन पार्किंग झोन</text>
+    <text x="16" y="118" class="sans body">राऊत नगर आणि बस स्टॅण्ड रोडवरील</text>
+    <text x="16" y="138" class="sans body">दैनिक वाहतूक कोंडी टाळण्यासाठी</text>
+    <text x="16" y="158" class="sans body">वाहतूक शाखेने स्वतंत्र दुचाकी व</text>
+    <text x="16" y="178" class="sans body">रिक्षा थांबा निश्चित केला आहे.</text>
+
+    <line x1="16" y1="196" x2="242" y2="196" stroke="#cbd5e1" stroke-width="1"/>
+
+    <text x="16" y="226" class="serif h2">जिल्हा रुग्णालयात</text>
+    <text x="16" y="252" class="serif h2">महाआरोग्य शिबीर</text>
+    <text x="16" y="280" class="sans body">येत्या रविवारी सकाळी ९ ते दुपारी २</text>
+    <text x="16" y="300" class="sans body">वाजेपर्यंत नेत्र तपासणी व मोफत</text>
+    <text x="16" y="320" class="sans body">औषधोपचार शिबिराचे आयोजन</text>
+    <text x="16" y="340" class="sans body">करण्यात आले आहे. नागरिकांनी</text>
+    <text x="16" y="360" class="sans body">मोठ्या संख्येने लाभ घ्यावा, असे</text>
+    <text x="16" y="380" class="sans body">आवाहन वैद्यकीय अधीक्षकांनी केले.</text>
+  </g>
+
+  <line x1="34" y1="546" x2="866" y2="546" stroke="#111111" stroke-width="2"/>
+
+  <!-- Middle Section: 3 Columns Rural News -->
+  <g transform="translate(34, 566)">
+    <!-- Col 1 -->
+    <g>
+      <text x="0" y="14" class="sans kicker">बदनापूर • तालुका</text>
+      <text x="0" y="42" class="serif h2">ग्रामीण रस्त्यांच्या दुरुस्तीला</text>
+      <text x="0" y="68" class="serif h2">तात्काळ सुरुवात</text>
+      <text x="0" y="96" class="sans body">बदनापूर तालुक्यातील १२ गावांना जोडणाऱ्या</text>
+      <text x="0" y="116" class="sans body">पाणंद व डांबरी रस्त्यांच्या दुरुस्तीसाठी</text>
+      <text x="0" y="136" class="sans body">सार्वजनिक बांधकाम विभागाने निधी मंजूर</text>
+      <text x="0" y="156" class="sans body">केला आहे. यामुळे शेतमाल वाहतुकीचा</text>
+      <text x="0" y="176" class="sans body">महत्त्वाचा प्रश्न मार्गी लागणार आहे.</text>
+      <text x="0" y="204" class="sans body">शालेय विद्यार्थ्यांची दैनंदिन गैरसोय</text>
+      <text x="0" y="224" class="sans body">टळणार असल्याने पालकांनी समाधान</text>
+      <text x="0" y="244" class="sans body">व्यक्त केले आहे.</text>
+    </g>
+
+    <line x1="272" y1="0" x2="272" y2="270" stroke="#d6d3d1" stroke-width="1"/>
+
+    <!-- Col 2 -->
+    <g transform="translate(290, 0)">
+      <text x="0" y="14" class="sans kicker">भोकरदन • विशेष</text>
+      <text x="0" y="42" class="serif h2">लघु पाटबंधारे प्रकल्पात</text>
+      <text x="0" y="68" class="serif h2">यंदा समाधानकारक जलसाठा</text>
+      <text x="0" y="96" class="sans body">भोकरदन आणि जाफराबाद परिसरातील</text>
+      <text x="0" y="116" class="sans body">प्रमुख तलावांमध्ये ७८ टक्के जलसाठा</text>
+      <text x="0" y="136" class="sans body">शिल्लक असल्याने रब्बी पिकांना वेळेवर</text>
+      <text x="0" y="156" class="sans body">आणि पुरेसे पाणी मिळणार आहे. यामुळे</text>
+      <text x="0" y="176" class="sans body">गहू व हरभरा पेरणी क्षेत्रात वाढ झाली</text>
+      <text x="0" y="196" class="sans body">असून उत्पादनात चांगली वाढ अपेक्षित</text>
+      <text x="0" y="216" class="sans body">आहे. जलसंपदा विभागाने कालव्यांची</text>
+      <text x="0" y="236" class="sans body">देखभाल व स्वच्छता पूर्ण केली आहे.</text>
+    </g>
+
+    <line x1="562" y1="0" x2="562" y2="270" stroke="#d6d3d1" stroke-width="1"/>
+
+    <!-- Col 3 -->
+    <g transform="translate(580, 0)">
+      <text x="0" y="14" class="sans kicker">अंबड व घनसावंगी</text>
+      <text x="0" y="42" class="serif h2">सौर कृषी पंप योजनेस</text>
+      <text x="0" y="68" class="serif h2">शेतकऱ्यांचा उत्स्फूर्त प्रतिसाद</text>
+      <text x="0" y="96" class="sans body">मागेल त्याला सौर कृषी पंप या योजनेत</text>
+      <text x="0" y="116" class="sans body">अंबड व घनसावंगी तालुक्यातील ३५० हून</text>
+      <text x="0" y="136" class="sans body">अधिक शेतकऱ्यांनी अर्ज सादर केले आहेत.</text>
+      <text x="0" y="156" class="sans body">दिवसा वीज उपलब्ध होत असल्याने सिंचन</text>
+      <text x="0" y="176" class="sans body">नियोजन सोपे होत असल्याचे शेतकऱ्यांनी</text>
+      <text x="0" y="196" class="sans body">सांगितले. महावितरणकडून सर्वेक्षण काम</text>
+      <text x="0" y="216" class="sans body">युद्धपातळीवर सुरू आहे.</text>
+    </g>
+  </g>
+
+  <line x1="34" y1="860" x2="866" y2="860" stroke="#111111" stroke-width="2"/>
+
+  <!-- Bottom Civic Feature & Local Notice -->
+  <g transform="translate(34, 882)">
+    <rect x="0" y="0" width="520" height="400" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+    <rect x="0" y="0" width="520" height="36" fill="#991b1b"/>
+    <text x="260" y="24" text-anchor="middle" class="sans" font-size="15" font-weight="800" fill="#ffffff">नागरिकांची समस्या व मनपा संवाद</text>
+
+    <text x="24" y="68" class="serif h2">कन्हैय्या नगर व राऊत नगर भागात एलईडी पथदिवे बसवले</text>
+    <text x="24" y="98" class="sans body">महानगरपालिकेच्या विद्युत विभागाकडून शहरातील प्रमुख चौकांसह अंतर्गत गल्ल्यांमध्ये</text>
+    <text x="24" y="118" class="sans body">नवीन ऊर्जा-बचत एलईडी पथदिवे बसवण्याची मोहीम राबवली जात आहे. रात्रीच्या वेळी</text>
+    <text x="24" y="138" class="sans body">पादचारी व वाहनचालकांच्या सुरक्षिततेसाठी हा उपक्रम अत्यंत महत्त्वाचा ठरत आहे.</text>
+
+    <line x1="24" y1="160" x2="496" y2="160" stroke="#e5e7eb" stroke-width="1"/>
+
+    <text x="24" y="190" class="serif h2">स्वच्छ जालना अभियानात विद्यार्थ्यांचा सहभाग</text>
+    <text x="24" y="220" class="sans body">शहरातील विविध महाविद्यालयातील राष्ट्रीय सेवा योजना (NSS) स्वयंसेवकांनी कचरा</text>
+    <text x="24" y="240" class="sans body">विलगीकरण व प्लास्टिक बंदीबाबत जनजागृती रॅली काढली. ओला व सुका कचरा स्वतंत्र</text>
+    <text x="24" y="260" class="sans body">देण्याचे आवाहन नागरिकांना करण्यात आले. या मोहिमेत व्यापारी संघटनाही सहभागी झाल्या.</text>
+
+    <rect x="24" y="286" width="472" height="90" fill="#fef2f2" stroke="#fecaca"/>
+    <text x="40" y="312" class="sans" font-size="14" font-weight="800" fill="#991b1b">वाचकांसाठी तक्रार व बातमी नोंदणी कक्ष</text>
+    <text x="40" y="336" class="sans" font-size="13" fill="#374151">तुमच्या परिसरातील समस्या, कार्यक्रम व बातम्या पाठवण्यासाठी संपर्क:</text>
+    <text x="40" y="358" class="sans" font-size="13" font-weight="700" fill="#111827">मो. ९४२२७२५२५१ / ८४२१४२००२० | dailyshodhkarya@gmail.com</text>
+  </g>
+
+  <!-- Right Ad Block -->
+  <g transform="translate(574, 882)">
+    <rect x="0" y="0" width="292" height="400" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+    <text x="146" y="34" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#9a3412">वर्गीकृत जाहिरात</text>
+    <line x1="20" y1="46" x2="272" y2="46" stroke="#fed7aa"/>
+    <text x="146" y="88" text-anchor="middle" class="serif" font-size="24" font-weight="800" fill="#9a3412">आपला व्यवसाय</text>
+    <text x="146" y="122" text-anchor="middle" class="serif" font-size="24" font-weight="800" fill="#9a3412">वाढवा आमच्या सोबत!</text>
+    <text x="146" y="165" text-anchor="middle" class="sans" font-size="14" fill="#431407">दैनिक शोध कार्य ई-पेपर व</text>
+    <text x="146" y="187" text-anchor="middle" class="sans" font-size="14" fill="#431407">मुद्रित आवृत्तीत आकर्षक</text>
+    <text x="146" y="209" text-anchor="middle" class="sans" font-size="14" fill="#431407">जाहिरातींसाठी आजच संपर्क साधा.</text>
+    <rect x="36" y="246" width="220" height="54" rx="6" fill="#c2410c"/>
+    <text x="146" y="279" text-anchor="middle" class="sans" font-size="16" font-weight="800" fill="#ffffff">बुकिंग: ९४२२७२५२५१</text>
+    <text x="146" y="342" text-anchor="middle" class="sans" font-size="12" fill="#7c2d12">नोंदणी कार्यालय: नवीन मोढा रोड,</text>
+    <text x="146" y="362" text-anchor="middle" class="sans" font-size="12" fill="#7c2d12">कन्हैय्या नगर, जालना ४३१२०३</text>
+  </g>
+
+  <text x="450" y="1316" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#57534e">दैनिक शोध कार्य | पृष्ठ २ | www.dainikshodhkarya.in</text>
+</svg>

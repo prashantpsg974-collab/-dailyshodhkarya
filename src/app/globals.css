@@ -1,24 +1,41 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-sans);
-  --font-serif: var(--font-serif);
-  --font-display: var(--font-display);
-  --font-mono: var(--font-mono);
+  --font-sans: var(--font-devanagari-sans), "Nirmala UI", "Mangal", sans-serif;
+  --font-serif: var(--font-devanagari-serif), "Nirmala UI", serif;
 }
 
-html {
-  scroll-behavior: smooth;
+:root {
+  --background: #f6f4ef;
+  --foreground: #1c1917;
 }
 
 body {
-  background-color: #ffffff;
-  color: #18181b;
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+/* Custom subtle scrollbars for reader */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1ede4;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c7bfb3;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #9f9689;
 }
 
 @media print {
-  nav[aria-label="Demo style switcher"],
-  aside[aria-label*="advertisement"] {
+  .no-print {
     display: none !important;
   }
 }

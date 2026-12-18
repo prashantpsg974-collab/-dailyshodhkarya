@@ -1,0 +1,237 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1350" width="900" height="1350">
+  <defs>
+    <style>
+      .sans { font-family: 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', sans-serif; }
+      .serif { font-family: 'Noto Serif Devanagari', 'Noto Sans Devanagari', 'Nirmala UI', serif; }
+      .masthead { font-size: 62px; font-weight: 900; fill: #111111; }
+      .tagline { font-size: 16px; font-weight: 700; fill: #1f2937; }
+      .meta { font-size: 13px; font-weight: 600; fill: #374151; }
+      .h1 { font-size: 36px; font-weight: 800; fill: #111111; }
+      .h2 { font-size: 22px; font-weight: 800; fill: #111111; }
+      .h3 { font-size: 17px; font-weight: 700; fill: #111111; }
+      .kicker { font-size: 13px; font-weight: 800; fill: #c81e1e; }
+      .body { font-size: 13px; fill: #262626; }
+      .caption { font-size: 11px; fill: #4b5563; font-weight: 600; }
+    </style>
+    <linearGradient id="photoSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#dbeafe"/>
+      <stop offset="100%" stop-color="#f3f4f6"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Newsprint Background -->
+  <rect width="900" height="1350" fill="#fbf8f3"/>
+  <rect x="24" y="24" width="852" height="1302" fill="none" stroke="#1c1917" stroke-width="1.5"/>
+
+  <!-- Top Strip -->
+  <rect x="34" y="34" width="832" height="28" fill="#18181b"/>
+  <text x="48" y="53" class="sans" font-size="12" font-weight="700" fill="#ffffff">वर्ष १२ वे | अंक ३१४ | जालना मुख्य आवृत्ती | पान १</text>
+  <text x="852" y="53" text-anchor="end" class="sans" font-size="12" font-weight="700" fill="#fca5a5">www.dainikshodhkarya.in | किंमत ₹ ३/-</text>
+
+  <!-- Masthead Block -->
+  <g transform="translate(0, 68)">
+    <!-- Left Ear Box -->
+    <rect x="34" y="8" width="160" height="94" fill="#fef2f2" stroke="#c81e1e" stroke-width="1.5"/>
+    <text x="114" y="30" text-anchor="middle" class="sans" font-size="12" font-weight="800" fill="#c81e1e">आजचे हवामान</text>
+    <line x1="46" y1="38" x2="182" y2="38" stroke="#fecaca" stroke-width="1"/>
+    <text x="114" y="60" text-anchor="middle" class="sans" font-size="22" font-weight="800" fill="#111827">२८° से.</text>
+    <text x="114" y="80" text-anchor="middle" class="sans" font-size="11" fill="#4b5563">जालना शहर: स्वच्छ आकाश</text>
+    <text x="114" y="95" text-anchor="middle" class="sans" font-size="10" fill="#6b7280">किमान १६° से. | आर्द्रता ४२%</text>
+
+    <!-- Center Masthead -->
+    <text x="278" y="28" class="sans" font-size="24" font-weight="900" fill="#111111">दैनिक</text>
+    <line x1="354" y1="22" x2="462" y2="22" stroke="#dc2626" stroke-width="4"/>
+    <path d="M 465 25 Q 555 -5 645 25" fill="none" stroke="#dc2626" stroke-width="4"/>
+    <!-- Pen Nib -->
+    <polygon points="555,2 567,20 555,34 543,20" fill="#111111" stroke="#fbf8f3" stroke-width="1.5"/>
+    <circle cx="555" cy="19" r="2.2" fill="#fbf8f3"/>
+
+    <text x="450" y="82" text-anchor="middle" class="serif masthead">शोध कार्य</text>
+    <line x1="215" y1="95" x2="290" y2="95" stroke="#dc2626" stroke-width="3.5"/>
+    <text x="450" y="101" text-anchor="middle" class="sans tagline">सत्याचा शोध... समाजाचा बोध...</text>
+    <line x1="610" y1="95" x2="685" y2="95" stroke="#dc2626" stroke-width="3.5"/>
+
+    <!-- Right Ear Box -->
+    <rect x="706" y="8" width="160" height="94" fill="#f8fafc" stroke="#334155" stroke-width="1.5"/>
+    <text x="786" y="30" text-anchor="middle" class="sans" font-size="12" font-weight="800" fill="#0f172a">संपादक</text>
+    <line x1="718" y1="38" x2="854" y2="38" stroke="#cbd5e1" stroke-width="1"/>
+    <text x="786" y="58" text-anchor="middle" class="sans" font-size="13" font-weight="700" fill="#111827">शेख इलियास अब्बास</text>
+    <text x="786" y="77" text-anchor="middle" class="sans" font-size="11" fill="#475569">जालना विभाग विशेष</text>
+    <text x="786" y="94" text-anchor="middle" class="sans" font-size="10" fill="#64748b">पाने: ४ | ई-पेपर आवृत्ती</text>
+  </g>
+
+  <!-- Date & Edition Bar -->
+  <line x1="34" y1="184" x2="866" y2="184" stroke="#111111" stroke-width="2"/>
+  <text x="40" y="202" class="sans meta">शुक्रवार, १८ डिसेंबर २०२६ | मार्गशीर्ष शुक्ल नवमी, शके १९४८</text>
+  <text x="860" y="202" text-anchor="end" class="sans meta">जालना | छत्रपती संभाजीनगर | बीड | परभणी</text>
+  <line x1="34" y1="210" x2="866" y2="210" stroke="#111111" stroke-width="1"/>
+
+  <!-- Lead Story Banner -->
+  <rect x="34" y="220" width="132" height="22" fill="#c81e1e"/>
+  <text x="100" y="236" text-anchor="middle" class="sans" font-size="12" font-weight="800" fill="#ffffff">मुख्य बातमी • जालना</text>
+
+  <text x="34" y="280" class="serif h1">जालना शहराच्या पाणीपुरवठा व रस्ते विकासासाठी</text>
+  <text x="34" y="324" class="serif h1">२४० कोटींच्या विशेष आराखड्यास मंजुरी</text>
+  <text x="34" y="352" class="sans" font-size="15" font-weight="700" fill="#374151">नवीन मोढा, बस स्टॅण्ड रोड आणि उपनगरांतील नागरिकांना मिळणार मोठा दिलासा; पुढील महिन्यापासून कामांना सुरुवात</text>
+  <line x1="34" y1="364" x2="866" y2="364" stroke="#d6d3d1" stroke-width="1"/>
+
+  <!-- Main Story Grid (Left 2 cols text + Right 2 cols photo & text) -->
+  <!-- Column 1 -->
+  <g transform="translate(34, 382)">
+    <text x="0" y="12" class="sans" font-size="12" font-weight="800" fill="#c81e1e">प्रतिनिधी • जालना</text>
+    <text x="0" y="34" class="sans body">जालना शहरातील वाढती लोकसंख्या आणि</text>
+    <text x="0" y="54" class="sans body">पाण्याची वाढती गरज लक्षात घेऊन राज्य</text>
+    <text x="0" y="74" class="sans body">शासनाच्या नगरविकास विभागाने २४० कोटी</text>
+    <text x="0" y="94" class="sans body">रुपयांच्या एकात्मिक विकास आराखड्यास</text>
+    <text x="0" y="114" class="sans body">अंतिम मंजुरी दिली आहे. या निधीतून</text>
+    <text x="0" y="134" class="sans body">शहरातील मुख्य जलवाहिन्यांचे नूतनीकरण,</text>
+    <text x="0" y="154" class="sans body">नवीन जलकुंभ उभारणी आणि प्रमुख</text>
+    <text x="0" y="174" class="sans body">रस्त्यांचे काँक्रिटीकरण केले जाणार आहे.</text>
+
+    <text x="0" y="204" class="sans body">विशेषतः बस स्टॅण्ड रोड, राऊत नगर,</text>
+    <text x="0" y="224" class="sans body">कन्हैय्या नगर आणि नवीन मोढा परिसरातील</text>
+    <text x="0" y="244" class="sans body">वाहतूक कोंडी सोडवण्यासाठी रस्ते</text>
+    <text x="0" y="264" class="sans body">रुंदीकरण व भुयारी गटार योजना प्रभावीपणे</text>
+    <text x="0" y="284" class="sans body">राबवण्यात येणार असल्याचे महापालिका</text>
+    <text x="0" y="304" class="sans body">प्रशासनाने स्पष्ट केले आहे.</text>
+
+    <rect x="0" y="324" width="256" height="92" fill="#f3f4f6" stroke="#9ca3af" stroke-width="1"/>
+    <text x="12" y="346" class="sans" font-size="13" font-weight="800" fill="#111827">प्रकल्पाची प्रमुख वैशिष्ट्ये</text>
+    <text x="12" y="366" class="sans" font-size="12" fill="#374151">• ४ नवीन उच्च दाब जलकुंभ निर्मिती</text>
+    <text x="12" y="384" class="sans" font-size="12" fill="#374151">• २८ किमी मुख्य रस्त्यांचे डांबरीकरण</text>
+    <text x="12" y="402" class="sans" font-size="12" fill="#374151">• सौर ऊर्जेवर आधारित पंपिंग स्टेशन</text>
+  </g>
+
+  <line x1="306" y1="378" x2="306" y2="810" stroke="#d6d3d1" stroke-width="1"/>
+
+  <!-- Photo + Column 2 & 3 -->
+  <g transform="translate(322, 382)">
+    <!-- Editorial Illustration Photo Box -->
+    <rect x="0" y="0" width="340" height="210" fill="url(#photoSky)" stroke="#64748b" stroke-width="1"/>
+    <!-- Stylized Jalna Urban Infrastructure Vector -->
+    <rect x="20" y="130" width="300" height="60" fill="#e2e8f0"/>
+    <rect x="45" y="75" width="48" height="75" fill="#475569"/>
+    <rect x="108" y="55" width="58" height="95" fill="#334155"/>
+    <rect x="180" y="88" width="44" height="62" fill="#64748b"/>
+    <rect x="242" y="65" width="52" height="85" fill="#1e293b"/>
+    <!-- Water Tower -->
+    <line x1="258" y1="150" x2="262" y2="85" stroke="#0f172a" stroke-width="3"/>
+    <line x1="278" y1="150" x2="274" y2="85" stroke="#0f172a" stroke-width="3"/>
+    <ellipse cx="268" cy="72" rx="22" ry="12" fill="#dc2626"/>
+    <!-- Road -->
+    <polygon points="0,190 340,190 340,210 0,210" fill="#334155"/>
+    <line x1="20" y1="200" x2="80" y2="200" stroke="#fde047" stroke-width="2" stroke-dasharray="12 10"/>
+    <line x1="120" y1="200" x2="320" y2="200" stroke="#fde047" stroke-width="2" stroke-dasharray="12 10"/>
+    <circle cx="52" cy="36" r="16" fill="#f59e0b" opacity="0.85"/>
+
+    <text x="0" y="228" class="sans caption">जालना शहरातील प्रस्तावित जलकुंभ व मुख्य रस्ते विकास कामाचा आराखडा.</text>
+
+    <text x="0" y="256" class="sans body">नागरिकांना नियमित आणि शुद्ध पाणी मिळावे यासाठी जुन्या गळती झालेल्या</text>
+    <text x="0" y="276" class="sans body">पाईपलाईन बदलण्यास प्राधान्य दिले जाईल. जायकवाडी पाणीपुरवठा योजनेच्या</text>
+    <text x="0" y="296" class="sans body">दुसऱ्या टप्प्याला गती देऊन उन्हाळ्यापूर्वी साठवण क्षमता वाढवण्याचे उद्दिष्ट</text>
+    <text x="0" y="316" class="sans body">ठेवण्यात आले आहे. या निर्णयाचे सर्वस्तरांतून स्वागत होत आहे.</text>
+
+    <text x="0" y="346" class="sans body">दरम्यान, निविदा प्रक्रिया पूर्ण करून जानेवारीच्या पहिल्या आठवड्यात प्रत्यक्ष</text>
+    <text x="0" y="366" class="sans body">कामाला सुरुवात होईल. कामाचा दर्जा तपासण्यासाठी स्वतंत्र तांत्रिक समिती</text>
+    <text x="0" y="386" class="sans body">स्थापन करण्यात आली असून नागरिकांनाही तक्रार नोंदवण्यासाठी पोर्टल</text>
+    <text x="0" y="406" class="sans body">उपलब्ध करून दिले जाणार आहे.</text>
+  </g>
+
+  <line x1="678" y1="378" x2="678" y2="810" stroke="#d6d3d1" stroke-width="1"/>
+
+  <!-- Right Column (Col 4) -->
+  <g transform="translate(694, 382)">
+    <rect x="0" y="0" width="172" height="24" fill="#18181b"/>
+    <text x="86" y="16" text-anchor="middle" class="sans" font-size="12" font-weight="800" fill="#ffffff">थोडक्यात बातम्या</text>
+
+    <text x="0" y="48" class="sans h3">पोलाद उद्योगासाठी</text>
+    <text x="0" y="70" class="sans h3">सौर ऊर्जा पार्क</text>
+    <text x="0" y="92" class="sans body">एमआयडीसी परिसरात ५०</text>
+    <text x="0" y="110" class="sans body">मेगावॉट क्षमतेचा हरित ऊर्जा</text>
+    <text x="0" y="128" class="sans body">प्रकल्प उभारण्यास तत्त्वतः</text>
+    <text x="0" y="146" class="sans body">मान्यता देण्यात आली आहे.</text>
+
+    <line x1="0" y1="164" x2="172" y2="164" stroke="#d6d3d1" stroke-width="1"/>
+
+    <text x="0" y="188" class="sans h3">शेतकरी कर्जमेळावा</text>
+    <text x="0" y="210" class="sans h3">उद्या जिल्हा बँकेत</text>
+    <text x="0" y="232" class="sans body">रब्बी हंगामासाठी पीक कर्जाचे</text>
+    <text x="0" y="250" class="sans body">त्वरित वितरण करण्यासाठी</text>
+    <text x="0" y="268" class="sans body">विशेष शिबिराचे आयोजन</text>
+    <text x="0" y="286" class="sans body">केले असल्याची माहिती.</text>
+
+    <line x1="0" y1="304" x2="172" y2="304" stroke="#d6d3d1" stroke-width="1"/>
+
+    <text x="0" y="328" class="sans h3">विभागीय विज्ञान</text>
+    <text x="0" y="350" class="sans h3">प्रदर्शनास प्रतिसाद</text>
+    <text x="0" y="372" class="sans body">जालना जिल्ह्यातील १२०</text>
+    <text x="0" y="390" class="sans body">शाळांनी पर्यावरणपूरक</text>
+    <text x="0" y="408" class="sans body">प्रकल्प सादर केले.</text>
+  </g>
+
+  <line x1="34" y1="816" x2="866" y2="816" stroke="#111111" stroke-width="2"/>
+
+  <!-- Bottom Half Stories (3 Columns) -->
+  <g transform="translate(34, 834)">
+    <!-- Bottom Left -->
+    <g>
+      <text x="0" y="14" class="sans kicker">कृषी विशेष</text>
+      <text x="0" y="40" class="serif h2">मोसंबी व कापूस उत्पादकांना</text>
+      <text x="0" y="66" class="serif h2">मिळणार थेट बाजारपेठ</text>
+      <text x="0" y="92" class="sans body">जालना कृषी उत्पन्न बाजार समितीत ई-नाम</text>
+      <text x="0" y="112" class="sans body">प्रणाली अधिक सक्षम करण्यात आली असून</text>
+      <text x="0" y="132" class="sans body">शेतकऱ्यांना थेट ऑनलाईन लिलावातून</text>
+      <text x="0" y="152" class="sans body">उच्चांकी दर मिळत आहेत. मोसंबी निर्यातीस</text>
+      <text x="0" y="172" class="sans body">चालना देण्यासाठी शीतगृह सुविधा वाढवली</text>
+      <text x="0" y="192" class="sans body">जाणार असल्याचे पणन मंडळाने जाहीर केले.</text>
+      <text x="0" y="218" class="sans body">प्रतवारी केंद्रामुळे शेतमालाचा दर्जा टिकून</text>
+      <text x="0" y="238" class="sans body">राहण्यास मोठी मदत होत आहे.</text>
+    </g>
+
+    <line x1="272" y1="0" x2="272" y2="260" stroke="#d6d3d1" stroke-width="1"/>
+
+    <!-- Bottom Middle -->
+    <g transform="translate(290, 0)">
+      <text x="0" y="14" class="sans kicker">शिक्षण व रोजगार</text>
+      <text x="0" y="40" class="serif h2">स्पर्धा परीक्षा मार्गदर्शन केंद्र</text>
+      <text x="0" y="66" class="serif h2">नव्याने कार्यान्वित</text>
+      <text x="0" y="92" class="sans body">ग्रामीण भागातील विद्यार्थ्यांना यूपीएससी व</text>
+      <text x="0" y="112" class="sans body">एमपीएससी परीक्षेच्या तयारीसाठी जिल्हा</text>
+      <text x="0" y="132" class="sans body">ग्रंथालयात आधुनिक डिजिटल अभ्यासिका सुरू</text>
+      <text x="0" y="152" class="sans body">करण्यात आली आहे. यामध्ये ५ हजारहून</text>
+      <text x="0" y="172" class="sans body">अधिक संदर्भ ग्रंथ आणि मोफत वाय-फाय</text>
+      <text x="0" y="192" class="sans body">सुविधा उपलब्ध करून देण्यात आली आहे.</text>
+      <text x="0" y="218" class="sans body">दर रविवारी तज्ज्ञ अधिकाऱ्यांचे मार्गदर्शन</text>
+      <text x="0" y="238" class="sans body">सत्र आयोजित केले जाणार आहे.</text>
+    </g>
+
+    <line x1="562" y1="0" x2="562" y2="260" stroke="#d6d3d1" stroke-width="1"/>
+
+    <!-- Bottom Right -->
+    <g transform="translate(580, 0)">
+      <rect x="0" y="0" width="252" height="252" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+      <text x="126" y="28" text-anchor="middle" class="sans" font-size="14" font-weight="800" fill="#92400e">आजचा सुविचार</text>
+      <line x1="24" y1="40" x2="228" y2="40" stroke="#fde68a" stroke-width="1"/>
+      <text x="126" y="72" text-anchor="middle" class="serif" font-size="16" font-weight="700" fill="#1f2937">“सत्याचा शोध आणि</text>
+      <text x="126" y="96" text-anchor="middle" class="serif" font-size="16" font-weight="700" fill="#1f2937">समाजाचा बोध हीच खऱ्या</text>
+      <text x="126" y="120" text-anchor="middle" class="serif" font-size="16" font-weight="700" fill="#1f2937">पत्रकारितेची खरी ताकद असते.”</text>
+
+      <line x1="24" y1="145" x2="228" y2="145" stroke="#fde68a" stroke-width="1"/>
+      <text x="126" y="172" text-anchor="middle" class="sans" font-size="13" font-weight="800" fill="#b45309">आतील पानांवर वाचा:</text>
+      <text x="20" y="196" class="sans" font-size="12" fill="#374151">• पान २: जालना शहर व ग्रामीण बातम्या</text>
+      <text x="20" y="216" class="sans" font-size="12" fill="#374151">• पान ३: संपादकीय व राज्य घडामोडी</text>
+      <text x="20" y="236" class="sans" font-size="12" fill="#374151">• पान ४: क्रीडा, बाजारभाव व सुडोकू</text>
+    </g>
+  </g>
+
+  <!-- Bottom Strip Banner Ad -->
+  <rect x="34" y="1122" width="832" height="170" fill="#f1f5f9" stroke="#475569" stroke-width="1.5"/>
+  <rect x="44" y="1132" width="812" height="150" fill="#ffffff" stroke="#cbd5e1" stroke-dasharray="6 4"/>
+  <text x="450" y="1165" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#64748b">जाहिरात • ADVERTISEMENT</text>
+  <text x="450" y="1205" text-anchor="middle" class="serif" font-size="28" font-weight="800" fill="#991b1b">दैनिक शोध कार्य — जालना जिल्ह्याचे विश्वासू मुखपत्र</text>
+  <text x="450" y="1238" text-anchor="middle" class="sans" font-size="15" font-weight="600" fill="#1e293b">जाहिराती व बातम्यांसाठी संपर्क: ९४२२७२५२५१ / ८४२१४२००२० | dailyshodhkarya@gmail.com</text>
+  <text x="450" y="1264" text-anchor="middle" class="sans" font-size="12" fill="#475569">विभागीय संपर्क कार्यालय: बस स्टॅण्ड रोड, राऊत नगर, जालना ४३१२०३ महाराष्ट्र</text>
+
+  <!-- Page Footer -->
+  <text x="450" y="1316" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#57534e">दैनिक शोध कार्य | पृष्ठ १ | www.dainikshodhkarya.in</text>
+</svg>

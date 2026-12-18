@@ -1,237 +1,80 @@
 "use client";
 
 import React from "react";
-import { Info } from "lucide-react";
-
-export type AdSlotSize = "leaderboard" | "sidebar" | "sticky-bottom";
+import { Megaphone } from "lucide-react";
 
 interface AdSlotProps {
-  size: AdSlotSize;
-  theme?: "light" | "dark" | "glass";
+  variant?: "leaderboard" | "sidebar" | "banner";
   className?: string;
+  slotLabel?: string;
 }
 
-const AD_CONFIG: Record<
-  AdSlotSize,
-  {
-    dimensionsLabel: string;
-    slotTitle: string;
-    sponsorLine: string;
-    ctaLabel: string;
-  }
-> = {
-  leaderboard: {
-    dimensionsLabel: "728 × 90",
-    slotTitle: "Google AdSense • Leaderboard",
-    sponsorLine: "High-visibility header placement above the daily edition",
-    ctaLabel: "Sponsored",
-  },
-  sidebar: {
-    dimensionsLabel: "300 × 250",
-    slotTitle: "Google AdSense • Medium Rectangle",
-    sponsorLine: "Persistent desktop & drawer unit alongside active pages",
-    ctaLabel: "Learn More",
-  },
-  "sticky-bottom": {
-    dimensionsLabel: "320 × 50",
-    slotTitle: "AdSense Mobile Anchor",
-    sponsorLine: "Sticky mobile monetization banner",
-    ctaLabel: "Open",
-  },
-};
-
 export function AdSlot({
-  size,
-  theme = "light",
+  variant = "leaderboard",
   className = "",
+  slotLabel = "जाहिरात",
 }: AdSlotProps) {
-  const config = AD_CONFIG[size];
-
-  const surfaceClasses =
-    theme === "dark"
-      ? "bg-zinc-900/95 border-zinc-700/80 text-zinc-200"
-      : theme === "glass"
-        ? "bg-white/75 backdrop-blur-md border-slate-200/90 text-slate-800 shadow-sm"
-        : "bg-stone-100/90 border-stone-300 text-stone-800";
-
-  const mutedClasses =
-    theme === "dark"
-      ? "text-zinc-400"
-      : theme === "glass"
-        ? "text-slate-500"
-        : "text-stone-500";
-
-  const badgeClasses =
-    theme === "dark"
-      ? "bg-zinc-800 text-zinc-300 border-zinc-700"
-      : theme === "glass"
-        ? "bg-slate-100 text-slate-700 border-slate-200"
-        : "bg-white text-stone-700 border-stone-300";
-
-  if (size === "sticky-bottom") {
+  if (variant === "sidebar") {
     return (
       <aside
-        aria-label="Mobile sticky advertisement"
-        className={`md:hidden fixed bottom-0 inset-x-0 z-40 border-t px-2 pt-1 pb-1.5 shadow-lg ${
-          theme === "dark"
-            ? "bg-zinc-950/95 border-zinc-800 text-zinc-200"
-            : "bg-white/95 border-stone-300 text-stone-800"
-        } backdrop-blur-md ${className}`}
+        aria-label="Advertisement"
+        className={`rounded-xl border border-stone-200 bg-white p-4 shadow-sm ${className}`}
       >
-        <div className="mx-auto flex flex-col items-center">
-          <div className="flex w-[320px] max-w-full items-center justify-between px-0.5 pb-0.5">
-            <span
-              className={`text-[9px] font-semibold uppercase tracking-[0.14em] ${mutedClasses}`}
-            >
-              Advertisement
-            </span>
-            <span className={`text-[9px] font-mono ${mutedClasses}`}>
-              {config.dimensionsLabel}
-            </span>
+        <div className="mb-2 flex items-center justify-between text-[11px] font-semibold tracking-wide text-stone-400">
+          <span>{slotLabel}</span>
+          <span>३०० × २५०</span>
+        </div>
+        <div className="flex min-h-[220px] flex-col items-center justify-center rounded-lg border border-dashed border-stone-300 bg-gradient-to-br from-amber-50/70 via-white to-red-50/60 p-5 text-center">
+          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-red-100 text-red-700">
+            <Megaphone className="h-5 w-5" />
           </div>
-          <div
-            className={`flex h-[50px] w-[320px] max-w-full items-center justify-between rounded border border-dashed px-3 ${surfaceClasses}`}
+          <p className="text-sm font-bold text-stone-800">
+            जालना व मराठवाड्यात आपला व्यवसाय वाढवा!
+          </p>
+          <p className="mt-1.5 text-xs leading-relaxed text-stone-600">
+            दैनिक शोध कार्य ई-पेपरवर आकर्षक जाहिरातीसाठी संपर्क साधा.
+          </p>
+          <a
+            href="tel:9422725251"
+            className="mt-4 inline-flex items-center rounded-full bg-red-700 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-red-800"
           >
-            <div className="min-w-0 pr-2">
-              <p className="truncate text-[11px] font-semibold leading-tight">
-                {config.slotTitle}
-              </p>
-              <p className={`truncate text-[10px] ${mutedClasses}`}>
-                {config.sponsorLine}
-              </p>
-            </div>
-            <div className="flex shrink-0 items-center gap-1.5">
-              <span
-                className={`rounded border px-2 py-0.5 text-[10px] font-semibold ${badgeClasses}`}
-              >
-                {config.ctaLabel}
-              </span>
-              <Info className={`h-3 w-3 ${mutedClasses}`} aria-hidden="true" />
-            </div>
-          </div>
+            संपर्क: ९४२२७२५२५१
+          </a>
         </div>
       </aside>
     );
   }
 
-  if (size === "sidebar") {
-    return (
-      <aside
-        aria-label="Sidebar advertisement"
-        className={`flex flex-col items-center ${className}`}
-      >
-        <div className="mb-1 flex w-[300px] max-w-full items-center justify-between px-0.5">
-          <span
-            className={`text-[10px] font-semibold uppercase tracking-[0.16em] ${mutedClasses}`}
-          >
-            Advertisement
-          </span>
-          <span className={`text-[10px] font-mono ${mutedClasses}`}>
-            {config.dimensionsLabel}
-          </span>
-        </div>
-        <div
-          className={`relative flex h-[250px] w-[300px] max-w-full flex-col justify-between rounded-lg border border-dashed p-4 ${surfaceClasses}`}
-        >
-          <div className="flex items-start justify-between gap-2">
-            <span
-              className={`rounded border px-2 py-0.5 text-[10px] font-medium ${badgeClasses}`}
-            >
-              AdSense Display
-            </span>
-            <span
-              className={`inline-flex items-center gap-1 text-[10px] ${mutedClasses}`}
-              title="AdChoices Placeholder"
-            >
-              AdChoices
-              <Info className="h-3 w-3 text-sky-600" aria-hidden="true" />
-            </span>
-          </div>
-
-          <div className="my-auto text-center">
-            <div
-              className={`mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full border text-xs font-bold ${badgeClasses}`}
-            >
-              Ad
-            </div>
-            <p className="text-sm font-semibold">{config.slotTitle}</p>
-            <p className={`mt-1 text-xs leading-relaxed ${mutedClasses}`}>
-              {config.sponsorLine}
-            </p>
-          </div>
-
-          <div className="flex items-center justify-between border-t border-current/10 pt-2.5 text-[11px]">
-            <span className={`font-mono ${mutedClasses}`}>
-              IAB {config.dimensionsLabel}
-            </span>
-            <span
-              className={`rounded px-2.5 py-1 text-[11px] font-semibold ${
-                theme === "dark"
-                  ? "bg-sky-500/20 text-sky-300"
-                  : "bg-sky-600 text-white"
-              }`}
-            >
-              {config.ctaLabel}
-            </span>
-          </div>
-        </div>
-      </aside>
-    );
-  }
-
-  // Leaderboard: 728x90 on desktop (md+), responsive 320x90/100 on small mobile screens
   return (
     <aside
-      aria-label="Leaderboard advertisement"
-      className={`flex w-full flex-col items-center ${className}`}
+      aria-label="Advertisement"
+      className={`w-full rounded-xl border border-stone-200 bg-white p-3 shadow-sm ${className}`}
     >
-      <div className="mb-1 flex w-full max-w-[320px] items-center justify-between px-0.5 sm:max-w-[468px] md:w-[728px] md:max-w-full">
-        <span
-          className={`text-[10px] font-semibold uppercase tracking-[0.16em] ${mutedClasses}`}
-        >
-          Advertisement
-        </span>
-        <span className={`text-[10px] font-mono ${mutedClasses}`}>
-          <span className="md:hidden">320 × 90 Mobile</span>
-          <span className="hidden md:inline">{config.dimensionsLabel}</span>
-        </span>
+      <div className="mb-1.5 flex items-center justify-between px-1 text-[10px] font-semibold tracking-wider text-stone-400">
+        <span>{slotLabel}</span>
+        <span>{variant === "leaderboard" ? "७२८ × ९० लीडरबोर्ड" : "९७० × ९० बॅनर"}</span>
       </div>
-      <div
-        className={`flex h-[90px] w-full max-w-[320px] items-center justify-between rounded-md border border-dashed px-3 sm:max-w-[468px] sm:px-5 md:h-[90px] md:w-[728px] md:max-w-full ${surfaceClasses}`}
-      >
-        <div className="flex min-w-0 items-center gap-3">
-          <div
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded border text-xs font-bold ${badgeClasses}`}
-          >
-            Ad
+      <div className="flex min-h-[84px] flex-col items-center justify-between gap-3 rounded-lg border border-dashed border-stone-300 bg-gradient-to-r from-stone-50 via-red-50/40 to-amber-50/50 px-4 py-3 sm:flex-row">
+        <div className="flex items-center gap-3 text-center sm:text-left">
+          <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-red-700 text-white sm:flex">
+            <Megaphone className="h-5 w-5" />
           </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <p className="truncate text-xs font-semibold sm:text-sm">
-                {config.slotTitle}
-              </p>
-              <span
-                className={`hidden rounded border px-1.5 py-0.5 font-mono text-[10px] sm:inline-block ${badgeClasses}`}
-              >
-                {config.dimensionsLabel}
-              </span>
-            </div>
-            <p className={`truncate text-[11px] sm:text-xs ${mutedClasses}`}>
-              {config.sponsorLine}
+          <div>
+            <p className="text-sm font-bold text-stone-900">
+              दैनिक शोध कार्य — डिजिटल व मुद्रित जाहिरात विभाग
+            </p>
+            <p className="text-xs text-stone-600">
+              तुमच्या व्यवसायाची, शैक्षणिक संस्थेची व कार्यक्रमांची जाहिरात आजच नोंदवा.
             </p>
           </div>
         </div>
-
-        <div className="ml-3 flex shrink-0 items-center gap-2">
-          <span
-            className={`rounded border px-2.5 py-1 text-[11px] font-semibold ${badgeClasses}`}
+        <div className="flex shrink-0 items-center gap-2">
+          <a
+            href="tel:9422725251"
+            className="rounded-lg bg-stone-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-red-700"
           >
-            {config.ctaLabel}
-          </span>
-          <Info
-            className={`hidden h-3.5 w-3.5 sm:block ${mutedClasses}`}
-            aria-hidden="true"
-          />
+            ९४२२७२५२५१ वर कॉल करा
+          </a>
         </div>
       </div>
     </aside>

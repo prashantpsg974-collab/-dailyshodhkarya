@@ -1,0 +1,172 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1350" width="900" height="1350">
+  <defs>
+    <style>
+      .sans { font-family: 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', sans-serif; }
+      .serif { font-family: 'Noto Serif Devanagari', 'Noto Sans Devanagari', 'Nirmala UI', serif; }
+      .h1 { font-size: 32px; font-weight: 800; fill: #111111; }
+      .h2 { font-size: 21px; font-weight: 800; fill: #111111; }
+      .kicker { font-size: 12px; font-weight: 800; fill: #c81e1e; }
+      .body { font-size: 13px; fill: #262626; }
+    </style>
+  </defs>
+
+  <rect width="900" height="1350" fill="#fbf8f3"/>
+  <rect x="24" y="24" width="852" height="1302" fill="none" stroke="#1c1917" stroke-width="1.5"/>
+
+  <!-- Running Header -->
+  <rect x="34" y="34" width="832" height="44" fill="#18181b"/>
+  <text x="50" y="61" class="serif" font-size="20" font-weight="800" fill="#ffffff">दैनिक शोध कार्य</text>
+  <text x="450" y="61" text-anchor="middle" class="sans" font-size="14" font-weight="700" fill="#fca5a5">संपादकीय • विचार व महाराष्ट्र</text>
+  <text x="850" y="61" text-anchor="end" class="sans" font-size="14" font-weight="700" fill="#ffffff">पान ३</text>
+
+  <!-- Left Editorial Column -->
+  <g transform="translate(34, 98)">
+    <rect x="0" y="0" width="320" height="710" fill="#ffffff" stroke="#18181b" stroke-width="1.5"/>
+    <rect x="0" y="0" width="320" height="38" fill="#c81e1e"/>
+    <text x="160" y="25" text-anchor="middle" class="sans" font-size="16" font-weight="800" fill="#ffffff">अग्रलेख • संपादकीय</text>
+
+    <text x="20" y="74" class="serif" font-size="24" font-weight="800" fill="#111111">लोकहिताचा पत्रकारिता धर्म</text>
+    <text x="20" y="102" class="serif" font-size="24" font-weight="800" fill="#111111">आणि डिजिटल युगातील आव्हाने</text>
+    <text x="20" y="128" class="sans" font-size="12" font-weight="700" fill="#6b7280">— संपादक: शेख इलियास अब्बास</text>
+    <line x1="20" y1="142" x2="300" y2="142" stroke="#e5e7eb" stroke-width="1"/>
+
+    <text x="20" y="170" class="sans body">आज माहितीच्या महापुरात सत्य आणि अफवा यांतील</text>
+    <text x="20" y="190" class="sans body">सीमारेषा धूसर होत असताना, जबाबदार पत्रकारितेची</text>
+    <text x="20" y="210" class="sans body">गरज पूर्वीपेक्षा अधिक वाढली आहे. केवळ वेगवान</text>
+    <text x="20" y="230" class="sans body">बातमी देण्यापेक्षा अचूक, सत्यावर आधारित आणि</text>
+    <text x="20" y="250" class="sans body">जनहिताला प्राधान्य देणारी माहिती समाजासमोर</text>
+    <text x="20" y="270" class="sans body">मांडणे हेच आमचे ध्येय राहिले आहे.</text>
+
+    <text x="20" y="302" class="sans body">जालना आणि मराठवाड्यातील सर्वसामान्य नागरिकांचे</text>
+    <text x="20" y="322" class="sans body">प्रश्न, शेतकऱ्यांच्या समस्या, तरुणांच्या रोजगाराच्या</text>
+    <text x="20" y="342" class="sans body">अपेक्षा आणि प्रशासकीय पारदर्शकता या विषयांना</text>
+    <text x="20" y="362" class="sans body">नेहमीच केंद्रस्थानी ठेवून 'दैनिक शोध कार्य' कार्यरत</text>
+    <text x="20" y="382" class="sans body">आहे. डिजिटल ई-पेपरच्या माध्यमातून आता जगातील</text>
+    <text x="20" y="402" class="sans body">कोणत्याही कोपऱ्यातून वाचक आपल्या शहराच्या</text>
+    <text x="20" y="422" class="sans body">घडामोडींशी जोडले जाऊ शकतात.</text>
+
+    <text x="20" y="454" class="sans body">तंत्रज्ञान कितीही बदलले तरी पत्रकारितेचा गाभा</text>
+    <text x="20" y="474" class="sans body">'सत्याचा शोध आणि समाजाचा बोध' हाच राहिला</text>
+    <text x="20" y="494" class="sans body">पाहिजे. वाचकांचा विश्वास हीच आमची खरी</text>
+    <text x="20" y="514" class="sans body">शिदोरी आहे आणि ती अधिक दृढ करण्यासाठी</text>
+    <text x="20" y="534" class="sans body">आमचा हा प्रयत्न अविरत सुरू राहील.</text>
+
+    <!-- Masthead Info Box inside Editorial -->
+    <rect x="20" y="562" width="280" height="128" fill="#fef2f2" stroke="#fca5a5"/>
+    <text x="160" y="586" text-anchor="middle" class="sans" font-size="13" font-weight="800" fill="#991b1b">वाचकांचे पत्र</text>
+    <text x="32" y="610" class="sans" font-size="12" fill="#374151">"शहरातील पाणीपुरवठा आराखड्याचे स्वागत</text>
+    <text x="32" y="628" class="sans" font-size="12" fill="#374151">आहे, मात्र कामाचा दर्जा वेळोवेळी तपासला</text>
+    <text x="32" y="646" class="sans" font-size="12" fill="#374151">जावा हीच अपेक्षा." — प्रा. राजेंद्र देशमुख,</text>
+    <text x="32" y="666" class="sans" font-size="12" font-weight="700" fill="#111827">राऊत नगर, जालना</text>
+  </g>
+
+  <!-- Right Main Area (State News) -->
+  <g transform="translate(374, 98)">
+    <text x="0" y="14" class="sans kicker">महाराष्ट्र विशेष • मुंबई</text>
+    <text x="0" y="48" class="serif h1">समृद्धी महामार्गावरील औद्योगिक</text>
+    <text x="0" y="84" class="serif h1">कॉरिडॉरमुळे मराठवाड्यात गुंतवणूक वाढली</text>
+    <text x="0" y="112" class="sans" font-size="14" font-weight="700" fill="#4b5563">जालना ड्राय पोर्ट आणि लॉजिस्टिक्स हबमुळे स्थानिक तरुणांसाठी १५ हजार नव्या रोजगाराच्या संधी</text>
+    <line x1="0" y1="126" x2="492" y2="126" stroke="#d6d3d1" stroke-width="1"/>
+
+    <g transform="translate(0, 144)">
+      <text x="0" y="14" class="sans body">मुंबई-नागपूर समृद्धी महामार्ग पूर्ण क्षमतेने सुरू झाल्यानंतर जालना, छत्रपती संभाजीनगर</text>
+      <text x="0" y="34" class="sans body">आणि लगतच्या जिल्ह्यांत औद्योगिक गुंतवणुकीचा ओघ वेगाने वाढत आहे. विशेषतः जालना येथील</text>
+      <text x="0" y="54" class="sans body">ड्राय पोर्ट कार्यान्वित झाल्यामुळे पोलाद, बियाणे आणि कृषी प्रक्रिया उद्योगांना आंतरराष्ट्रीय</text>
+      <text x="0" y="74" class="sans body">बाजारपेठेची दारे खुली झाली आहेत.</text>
+
+      <text x="0" y="102" class="sans body">उद्योग विभागाच्या ताज्या अहवालानुसार, गेल्या सहा महिन्यांत मराठवाडा विभागात विविध</text>
+      <text x="0" y="122" class="sans body">प्रकल्पांसाठी ४,८०० कोटी रुपयांचे सामंजस्य करार करण्यात आले आहेत. यामुळे स्थानिक</text>
+      <text x="0" y="142" class="sans body">अभियांत्रिकी आणि आयटीआय पदवीधरांना घरच्या घरीच रोजगाराच्या संधी मिळतील.</text>
+    </g>
+
+    <line x1="0" y1="312" x2="492" y2="312" stroke="#111111" stroke-width="1.5"/>
+
+    <!-- Two Columns under State Story -->
+    <g transform="translate(0, 334)">
+      <g>
+        <text x="0" y="14" class="sans kicker">शिक्षण धोरण</text>
+        <text x="0" y="42" class="serif h2">मराठी भाषेला अभिजात</text>
+        <text x="0" y="68" class="serif h2">दर्जा: ग्रंथालयांना अनुदान</text>
+        <text x="0" y="96" class="sans body">राज्यातील सार्वजनिक वाचनालये व</text>
+        <text x="0" y="116" class="sans body">डिजिटल ग्रंथालयांच्या बळकटीकरणासाठी</text>
+        <text x="0" y="136" class="sans body">सांस्कृतिक कार्य विभागाने विशेष निधी</text>
+        <text x="0" y="156" class="sans body">जाहीर केला आहे. मराठी साहित्याचे</text>
+        <text x="0" y="176" class="sans body">डिजिटायझेशन करून तरुण पिढीपर्यंत</text>
+        <text x="0" y="196" class="sans body">पोहोचवले जाणार आहे.</text>
+      </g>
+
+      <line x1="246" y1="0" x2="246" y2="230" stroke="#d6d3d1" stroke-width="1"/>
+
+      <g transform="translate(262, 0)">
+        <text x="0" y="14" class="sans kicker">ऊर्जा व पर्यावरण</text>
+        <text x="0" y="42" class="serif h2">रंगीत छतावर सौर पॅनेल:</text>
+        <text x="0" y="68" class="serif h2">वीज बिलात मोठी बचत</text>
+        <text x="0" y="96" class="sans body">पंतप्रधान सूर्यघर मोफत वीज योजनेअंतर्गत</text>
+        <text x="0" y="116" class="sans body">घरगुती ग्राहकांचा सहभाग वाढला आहे.</text>
+        <text x="0" y="136" class="sans body">जालना जिल्ह्यात आतापर्यंत ४,२००</text>
+        <text x="0" y="156" class="sans body">घरांवर रूफटॉप सोलर बसवण्यात आले</text>
+        <text x="0" y="176" class="sans body">असून अनुदान थेट बँक खात्यात जमा</text>
+        <text x="0" y="196" class="sans body">होत आहे.</text>
+      </g>
+    </g>
+
+    <!-- Feature Box -->
+    <rect x="0" y="582" width="492" height="128" fill="#f0f9ff" stroke="#0284c7" stroke-width="1"/>
+    <text x="20" y="610" class="sans" font-size="15" font-weight="800" fill="#0369a1">आरोग्य मंत्र: हिवाळ्यात अशी घ्या आरोग्याची काळजी</text>
+    <text x="20" y="636" class="sans body">१. सकाळी कोमट पाण्याचे सेवन करावे आणि नियमित ३० मिनिटे चालण्याचा व्यायाम करावा.</text>
+    <text x="20" y="658" class="sans body">२. आहारात हंगामी फळे, पालेभाज्या, तीळ व गूळ यांचा समावेश केल्यास प्रतिकारशक्ती वाढते.</text>
+    <text x="20" y="680" class="sans body">३. लहान मुले व ज्येष्ठ नागरिकांनी थंड वाऱ्यापासून बचावासाठी उबदार कपडे वापरावेत.</text>
+  </g>
+
+  <line x1="34" y1="836" x2="866" y2="836" stroke="#111111" stroke-width="2"/>
+
+  <!-- Bottom Section: 3 Columns Culture & Technology -->
+  <g transform="translate(34, 858)">
+    <g>
+      <text x="0" y="14" class="sans kicker">तंत्रज्ञान विश्व</text>
+      <text x="0" y="42" class="serif h2">शेतकऱ्यांसाठी AI आधारित</text>
+      <text x="0" y="68" class="serif h2">पीक सल्ला मोबाईल अ‍ॅप</text>
+      <text x="0" y="96" class="sans body">कृषी विद्यापीठाने विकसित केलेल्या</text>
+      <text x="0" y="116" class="sans body">मराठी मोबाईल अ‍ॅपमुळे हवामानाचा</text>
+      <text x="0" y="136" class="sans body">अचूक अंदाज आणि कीड नियंत्रणाचा</text>
+      <text x="0" y="156" class="sans body">सल्ला थेट मोबाईलवर मिळतो. फोटो</text>
+      <text x="0" y="176" class="sans body">अपलोड करताच पिकावरील रोगाचे</text>
+      <text x="0" y="196" class="sans body">निदान काही सेकंदांत उपलब्ध होते.</text>
+    </g>
+
+    <line x1="272" y1="0" x2="272" y2="230" stroke="#d6d3d1" stroke-width="1"/>
+
+    <g transform="translate(290, 0)">
+      <text x="0" y="14" class="sans kicker">साहित्य व संस्कृती</text>
+      <text x="0" y="42" class="serif h2">विभागीय मराठी साहित्य</text>
+      <text x="0" y="68" class="serif h2">संमेलनाची जय्यत तयारी</text>
+      <text x="0" y="96" class="sans body">जालना शहरात पुढील महिन्यात होणाऱ्या</text>
+      <text x="0" y="116" class="sans body">मराठवाडा साहित्य संमेलनासाठी ग्रंथदिंडी</text>
+      <text x="0" y="136" class="sans body">व पुस्तक प्रदर्शनाचे भव्य नियोजन</text>
+      <text x="0" y="156" class="sans body">करण्यात आले आहे. नवोदित कवी व</text>
+      <text x="0" y="176" class="sans body">लेखकांसाठी स्वतंत्र व्यासपीठ असेल.</text>
+    </g>
+
+    <line x1="562" y1="0" x2="562" y2="230" stroke="#d6d3d1" stroke-width="1"/>
+
+    <g transform="translate(580, 0)">
+      <text x="0" y="14" class="sans kicker">रेल्वे व वाहतूक</text>
+      <text x="0" y="42" class="serif h2">मनमाड-जालना-नांदेड</text>
+      <text x="0" y="68" class="serif h2">दुहेरीकरण कामाला वेग</text>
+      <text x="0" y="96" class="sans body">दक्षिण मध्य रेल्वेच्या मनमाड-परभणी</text>
+      <text x="0" y="116" class="sans body">मार्गावरील दुहेरीकरण व विद्युतीकरण</text>
+      <text x="0" y="136" class="sans body">प्रकल्पाचा पुढील टप्पा मार्चपर्यंत पूर्ण</text>
+      <text x="0" y="156" class="sans body">होणार असल्याने रेल्वे गाड्यांचा वेग</text>
+      <text x="0" y="176" class="sans body">आणि फेऱ्या वाढण्याची शक्यता आहे.</text>
+    </g>
+  </g>
+
+  <!-- Bottom Editorial Footer Banner -->
+  <rect x="34" y="1124" width="832" height="162" fill="#18181b"/>
+  <text x="450" y="1166" text-anchor="middle" class="serif" font-size="24" font-weight="800" fill="#ffffff">दैनिक शोध कार्य — निर्भीड व निपक्ष पत्रकारितेचा वारसा</text>
+  <text x="450" y="1202" text-anchor="middle" class="sans" font-size="14" fill="#e4e4e7">संपादक: शेख इलियास अब्बास | नोंदणी कार्यालय: नवीन मोढा रोड, कन्हैय्या नगर, जालना ४३१२०३ महाराष्ट्र</text>
+  <text x="450" y="1232" text-anchor="middle" class="sans" font-size="14" fill="#fca5a5">संपर्क: ९४२२७२५२५१ / ८४२१४२००२० | ई-मेल: dailyshodhkarya@gmail.com</text>
+  <text x="450" y="1264" text-anchor="middle" class="sans" font-size="12" fill="#a1a1aa">विभागीय संपर्क कार्यालय: बस स्टॅण्ड रोड, राऊत नगर, जालना ४३१२०३ महाराष्ट्र</text>
+
+  <text x="450" y="1316" text-anchor="middle" class="sans" font-size="11" font-weight="700" fill="#57534e">दैनिक शोध कार्य | पृष्ठ ३ | www.dainikshodhkarya.in</text>
+</svg>
