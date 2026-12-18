@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1140" width="800" height="1140">
+  <rect width="800" height="1140" fill="#FCFBF7"/>
+  <rect x="16" y="16" width="768" height="1108" fill="none" stroke="#18181b" stroke-width="1"/>
+
+  <!-- Running Folio Header -->
+  <text x="28" y="46" font-family="Georgia, serif" font-size="15" font-weight="700" fill="#09090b">The Daily Chronicle</text>
+  <text x="400" y="46" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" letter-spacing="1.6" fill="#9333ea">PAGE 4 • OPINION, ARTS &amp; SPORTS</text>
+  <text x="772" y="46" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#3f3f46">FRIDAY, DEC 18, 2026</text>
+  <line x1="28" y1="56" x2="772" y2="56" stroke="#09090b" stroke-width="2"/>
+  <line x1="28" y1="60" x2="772" y2="60" stroke="#09090b" stroke-width="0.7"/>
+
+  <!-- Top Half: Editorial & Arts -->
+  <rect x="28" y="76" width="356" height="456" fill="#F3F0E6" stroke="#18181b" stroke-width="1"/>
+  <rect x="28" y="76" width="356" height="30" fill="#18181b"/>
+  <text x="44" y="95" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" letter-spacing="1.5" fill="#ffffff">THE CHRONICLE EDITORIAL</text>
+
+  <text x="44" y="142" font-family="Georgia, serif" font-size="23" font-weight="700" fill="#09090b">Why Finite Editions Still</text>
+  <text x="44" y="170" font-family="Georgia, serif" font-size="23" font-weight="700" fill="#09090b">Matter in an Infinite Feed</text>
+  <line x1="44" y1="184" x2="120" y2="184" stroke="#9333ea" stroke-width="2"/>
+
+  <g font-family="Georgia, serif" font-size="10.8" fill="#18181b">
+    <text x="44" y="210">Every morning, a curated front</text>
+    <text x="44" y="226">page performs a quiet civic</text>
+    <text x="44" y="242">service: it tells readers what</text>
+    <text x="44" y="258">matters most today, and when</text>
+    <text x="44" y="274">they have finished reading.</text>
+
+    <text x="44" y="298">Unlike endless algorithmic</text>
+    <text x="44" y="314">timelines designed to maximize</text>
+    <text x="44" y="330">anxiety, digital e-papers</text>
+    <text x="44" y="346">preserve editorial hierarchy,</text>
+    <text x="44" y="362">visual balance, and trust.</text>
+
+    <text x="44" y="386">As mobile networks and crisp</text>
+    <text x="44" y="402">browser readers mature, classic</text>
+    <text x="44" y="418">print craft has found its most</text>
+    <text x="44" y="434">accessible home yet—on every</text>
+    <text x="44" y="450">screen in the morning commute.</text>
+
+    <text x="44" y="488" font-family="Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#52525b">LETTERS TO THE EDITOR: letters@dailychronicle.demo</text>
+  </g>
+
+  <!-- Arts & Architecture Review -->
+  <g transform="translate(402, 76)">
+    <text x="0" y="16" font-family="Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" letter-spacing="1.2" fill="#9333ea">ARCHITECTURE &amp; DESIGN</text>
+    <text x="0" y="44" font-family="Georgia, serif" font-size="22" font-weight="700" fill="#09090b">Light, Glass &amp; Timber at</text>
+    <text x="0" y="70" font-family="Georgia, serif" font-size="22" font-weight="700" fill="#09090b">the Civic Museum Atrium</text>
+
+    <!-- Geometric Architectural Artwork -->
+    <rect x="0" y="88" width="370" height="176" fill="#FAF5FF" stroke="#18181b" stroke-width="1"/>
+    <polygon points="0,264 140,120 260,264" fill="#e9d5ff" stroke="#6b21a8" stroke-width="1.2"/>
+    <polygon points="150,264 250,104 370,264" fill="#ddd6fe" stroke="#5b21b6" stroke-width="1.2"/>
+    <circle cx="96" cy="134" r="24" fill="#fde68a" stroke="#b45309" stroke-width="1"/>
+    <line x1="20" y1="242" x2="350" y2="242" stroke="#18181b" stroke-width="2"/>
+    <text x="14" y="108" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#581c87">EXHIBITION REVIEW • ★★★★☆</text>
+
+    <g font-family="Georgia, serif" font-size="10.5" fill="#18181b">
+      <text x="0" y="290">Restored skylights flood the central sculpture hall with</text>
+      <text x="0" y="306">winter daylight, turning a once-dim corridor into the</text>
+      <text x="0" y="322">city’s liveliest public living room. Curators paired</text>
+      <text x="0" y="338">archival broadsheet typography with kinetic textiles</text>
+      <text x="0" y="354">from twelve regional ateliers. Runs through March 30.</text>
+      <text x="0" y="382" font-family="Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#52525b">BY MEERA KAPOOR • ARTS CRITIC</text>
+    </g>
+  </g>
+
+  <!-- Sports Section Divider -->
+  <line x1="28" y1="556" x2="772" y2="556" stroke="#09090b" stroke-width="3"/>
+  <rect x="28" y="568" width="160" height="24" fill="#b91c1c"/>
+  <text x="108" y="584" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" letter-spacing="1.4" fill="#ffffff">SPORTS DESK</text>
+
+  <text x="28" y="628" font-family="Georgia, serif" font-size="30" font-weight="700" fill="#09090b">CITY UNITED CLINCHES WINTER</text>
+  <text x="28" y="662" font-family="Georgia, serif" font-size="30" font-weight="700" fill="#09090b">DERBY IN STOPPAGE TIME, 2–1</text>
+  <text x="28" y="684" font-family="Georgia, serif" font-size="13.5" font-style="italic" fill="#3f3f46">Teenage midfielder Rao curls 93rd-minute winner before 46,000 roaring supporters</text>
+
+  <!-- Match Scoreboard & Pitch Graphic -->
+  <g transform="translate(28, 704)">
+    <rect width="364" height="170" fill="#14532d" stroke="#09090b" stroke-width="1"/>
+    <rect x="16" y="16" width="332" height="138" fill="none" stroke="#86efac" stroke-width="1.2"/>
+    <line x1="182" y1="16" x2="182" y2="154" stroke="#86efac" stroke-width="1.2"/>
+    <circle cx="182" cy="85" r="28" fill="none" stroke="#86efac" stroke-width="1.2"/>
+    <rect x="24" y="24" width="316" height="44" fill="#09090b" opacity="0.88"/>
+    <text x="42" y="52" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#ffffff">CITY UNITED  2</text>
+    <text x="182" y="52" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#fde047">FT</text>
+    <text x="322" y="52" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#e4e4e7">1  HARBOR FC</text>
+    <text x="182" y="138" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#dcfce7">GOALS: SANTOS 38’ • RAO 90+3’ | VERMA 64’</text>
+  </g>
+
+  <g font-family="Georgia, serif" font-size="10.5" fill="#18181b">
+    <text x="412" y="720">With ninety seconds left on the</text>
+    <text x="412" y="736">stadium clock, nineteen-year-old</text>
+    <text x="412" y="752">Kabir Rao collected a clipped pass</text>
+    <text x="412" y="768">at the edge of the box and bent a</text>
+    <text x="412" y="784">left-footed strike into the top corner.</text>
+
+    <text x="412" y="808">The victory sends City United three</text>
+    <text x="412" y="824">points clear atop the Winter Cup</text>
+    <text x="412" y="840">table heading into the New Year</text>
+    <text x="412" y="856">home doubleheader.</text>
+    <text x="412" y="876" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#b91c1c">FULL MATCH STATS &amp; STANDINGS BELOW</text>
+  </g>
+
+  <!-- Bottom Standings Strip -->
+  <rect x="28" y="896" width="744" height="186" fill="#F3F0E6" stroke="#27272a" stroke-width="1"/>
+  <text x="48" y="924" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" letter-spacing="1.2" fill="#09090b">WINTER CUP STANDINGS • TOP 4</text>
+  <line x1="48" y1="934" x2="752" y2="934" stroke="#a1a1aa"/>
+  <g transform="translate(48, 956)" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#18181b">
+    <text x="0" y="0" font-weight="700">1. City United</text>
+    <text x="340" y="0">P 14  W 10  D 3  L 1</text>
+    <text x="704" y="0" text-anchor="end" font-weight="700">33 PTS</text>
+
+    <text x="0" y="30" font-weight="700">2. Harbor FC</text>
+    <text x="340" y="30">P 14  W 9   D 3  L 2</text>
+    <text x="704" y="30" text-anchor="end" font-weight="700">30 PTS</text>
+
+    <text x="0" y="60" font-weight="700">3. Metro Athletic</text>
+    <text x="340" y="60">P 14  W 8   D 4  L 2</text>
+    <text x="704" y="60" text-anchor="end" font-weight="700">28 PTS</text>
+
+    <text x="0" y="90" font-weight="700">4. Northern Rovers</text>
+    <text x="340" y="90">P 14  W 7   D 4  L 3</text>
+    <text x="704" y="90" text-anchor="end" font-weight="700">25 PTS</text>
+  </g>
+
+  <text x="400" y="1112" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.5" letter-spacing="1" fill="#71717a">THE DAILY CHRONICLE • DIGITAL E-PAPER EDITION • PAGE 4</text>
+</svg>

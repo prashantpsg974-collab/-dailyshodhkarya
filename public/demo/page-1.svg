@@ -1,0 +1,235 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1140" width="800" height="1140">
+  <defs>
+    <pattern id="halftone" width="6" height="6" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="0.8" fill="#1e293b" opacity="0.16"/>
+    </pattern>
+    <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e2e8f0"/>
+      <stop offset="100%" stop-color="#f8fafc"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Broadsheet Newsprint Base -->
+  <rect width="800" height="1140" fill="#FCFBF7"/>
+  <rect x="16" y="16" width="768" height="1108" fill="none" stroke="#18181b" stroke-width="1"/>
+
+  <!-- Top Ears & Masthead -->
+  <rect x="28" y="28" width="128" height="58" fill="#F3F0E6" stroke="#27272a" stroke-width="0.8"/>
+  <text x="92" y="47" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="700" letter-spacing="1.2" fill="#3f3f46">MORNING EDITION</text>
+  <text x="92" y="63" text-anchor="middle" font-family="Georgia, serif" font-size="13" font-weight="700" fill="#18181b">18°C / Clear</text>
+  <text x="92" y="77" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.5" fill="#52525b">Wind 9 km/h NW</text>
+
+  <text x="400" y="68" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="44" font-weight="700" letter-spacing="-0.5" fill="#09090b">The Daily Chronicle</text>
+  <text x="400" y="86" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9" letter-spacing="2.8" fill="#52525b">INDEPENDENT JOURNALISM SINCE 1924 • NATIONAL &amp; WORLD</text>
+
+  <rect x="644" y="28" width="128" height="58" fill="#F3F0E6" stroke="#27272a" stroke-width="0.8"/>
+  <text x="708" y="47" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="700" letter-spacing="1.2" fill="#3f3f46">VOL. CII • NO. 352</text>
+  <text x="708" y="63" text-anchor="middle" font-family="Georgia, serif" font-size="11.5" font-weight="700" fill="#18181b">Dec 18, 2026</text>
+  <text x="708" y="77" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.5" fill="#52525b">Page 1 of 4 • Print/Digital</text>
+
+  <!-- Double Rule -->
+  <line x1="28" y1="98" x2="772" y2="98" stroke="#09090b" stroke-width="2.5"/>
+  <line x1="28" y1="103" x2="772" y2="103" stroke="#09090b" stroke-width="0.8"/>
+
+  <!-- Folio Strip -->
+  <text x="32" y="119" font-family="Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" letter-spacing="1" fill="#18181b">FRIDAY, DECEMBER 18, 2026</text>
+  <text x="400" y="119" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" letter-spacing="1.4" fill="#991b1b">FRONT PAGE • LEAD REPORT</text>
+  <text x="768" y="119" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" fill="#18181b">CITY EDITION • ₹5.00</text>
+  <line x1="28" y1="127" x2="772" y2="127" stroke="#27272a" stroke-width="1"/>
+
+  <!-- Banner Lead Headline -->
+  <text x="28" y="168" font-family="Georgia, 'Times New Roman', serif" font-size="34" font-weight="700" letter-spacing="-0.4" fill="#09090b">GLOBAL TRANSIT PACT RESHAPES</text>
+  <text x="28" y="206" font-family="Georgia, 'Times New Roman', serif" font-size="34" font-weight="700" letter-spacing="-0.4" fill="#09090b">URBAN CORRIDORS FOR 2027</text>
+  <text x="28" y="230" font-family="Georgia, serif" font-size="14" font-style="italic" fill="#3f3f46">Twelve metropolitan alliances commit $48 billion to zero-emission regional rail and unified digital ticketing</text>
+  <line x1="28" y1="242" x2="772" y2="242" stroke="#d4d4d8" stroke-width="1"/>
+
+  <!-- Column Grid Dividers -->
+  <line x1="576" y1="252" x2="576" y2="878" stroke="#27272a" stroke-width="0.8"/>
+  <line x1="208" y1="538" x2="208" y2="878" stroke="#d4d4d8" stroke-width="0.8"/>
+  <line x1="392" y1="538" x2="392" y2="878" stroke="#d4d4d8" stroke-width="0.8"/>
+
+  <!-- Hero Editorial Illustration (Cols 1-3) -->
+  <g transform="translate(28, 254)">
+    <rect width="534" height="252" fill="url(#skyGrad)" stroke="#18181b" stroke-width="1"/>
+    <rect width="534" height="252" fill="url(#halftone)"/>
+    <!-- Stylized City Skyline & Bridge -->
+    <rect x="34" y="96" width="44" height="114" fill="#cbd5e1" stroke="#334155" stroke-width="1"/>
+    <rect x="86" y="64" width="52" height="146" fill="#94a3b8" stroke="#1e293b" stroke-width="1"/>
+    <rect x="146" y="110" width="38" height="100" fill="#cbd5e1" stroke="#334155" stroke-width="1"/>
+    <rect x="348" y="72" width="56" height="138" fill="#94a3b8" stroke="#1e293b" stroke-width="1"/>
+    <rect x="412" y="102" width="46" height="108" fill="#cbd5e1" stroke="#334155" stroke-width="1"/>
+    <rect x="466" y="84" width="40" height="126" fill="#64748b" stroke="#1e293b" stroke-width="1"/>
+    <!-- Sun / Globe -->
+    <circle cx="268" cy="86" r="38" fill="#fef3c7" stroke="#b45309" stroke-width="1.2"/>
+    <!-- Viaduct & High-Speed Train -->
+    <rect x="0" y="188" width="534" height="16" fill="#1e293b"/>
+    <path d="M 120 188 L 410 188 L 428 172 L 138 172 Z" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>
+    <rect x="154" y="176" width="36" height="7" fill="#0ea5e9"/>
+    <rect x="200" y="176" width="36" height="7" fill="#0ea5e9"/>
+    <rect x="246" y="176" width="36" height="7" fill="#0ea5e9"/>
+    <rect x="292" y="176" width="36" height="7" fill="#0ea5e9"/>
+    <rect x="338" y="176" width="36" height="7" fill="#0ea5e9"/>
+    <!-- Bridge Arches -->
+    <path d="M 30 252 Q 80 204 130 252 M 150 252 Q 200 204 250 252 M 270 252 Q 320 204 370 252 M 390 252 Q 440 204 490 252" fill="none" stroke="#334155" stroke-width="3"/>
+    <rect x="14" y="218" width="188" height="22" fill="#09090b" opacity="0.86"/>
+    <text x="24" y="233" font-family="Helvetica, Arial, sans-serif" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#ffffff">FIG 1.1 • INTERCITY CORRIDOR NETWORK</text>
+  </g>
+  <text x="28" y="521" font-family="Helvetica, Arial, sans-serif" font-size="9" fill="#52525b">Artist rendering of the integrated express rail viaduct connecting central stations across partner cities. (Chronicle Graphics)</text>
+
+  <!-- Lead Story 3-Column Body Text -->
+  <text x="28" y="548" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="700" letter-spacing="0.8" fill="#18181b">BY ELENA VANCE &amp; ARJUN MEHTA</text>
+  <text x="28" y="562" font-family="Helvetica, Arial, sans-serif" font-size="8.5" fill="#52525b">CHRONICLE TRANSPORT DESK</text>
+
+  <!-- Drop Cap -->
+  <rect x="28" y="574" width="34" height="36" fill="#18181b"/>
+  <text x="45" y="601" text-anchor="middle" font-family="Georgia, serif" font-size="26" font-weight="700" fill="#FCFBF7">M</text>
+
+  <!-- Column 1 text lines -->
+  <g font-family="Georgia, serif" font-size="10.5" fill="#18181b">
+    <text x="68" y="586">AYORS and transit</text>
+    <text x="68" y="601">ministers from twelve</text>
+    <text x="68" y="616">fast-growing metro</text>
+    <text x="28" y="631">regions signed a landmark accord</text>
+    <text x="28" y="646">early Thursday, locking in multi-</text>
+    <text x="28" y="661">year capital for electrified rail,</text>
+    <text x="28" y="676">seamless smart-card fares, and</text>
+    <text x="28" y="691">cross-border freight scheduling.</text>
+    <text x="28" y="712">Under the blueprint, commuters</text>
+    <text x="28" y="727">will use a single mobile pass</text>
+    <text x="28" y="742">across commuter rail, metro lines,</text>
+    <text x="28" y="757">and electric feeder buses starting</text>
+    <text x="28" y="772">in the second quarter of 2027.</text>
+    <text x="28" y="793">Analysts estimate the unified</text>
+    <text x="28" y="808">corridor program could trim peak</text>
+    <text x="28" y="823">highway congestion by 19 percent</text>
+    <text x="28" y="838">while unlocking industrial zones</text>
+    <text x="28" y="853">within 45 minutes of downtown</text>
+    <text x="28" y="868">commercial districts.</text>
+  </g>
+
+  <!-- Column 2 text lines -->
+  <g font-family="Georgia, serif" font-size="10.5" fill="#18181b">
+    <text x="220" y="556">“For decades, municipal lines</text>
+    <text x="220" y="571">stopped riders at arbitrary borders,”</text>
+    <text x="220" y="586">said lead commissioner Clara Lin</text>
+    <text x="220" y="601">after the signing ceremony.</text>
+    <text x="220" y="616">“Treating the corridor as one</text>
+    <text x="220" y="631">shared network cuts travel time.”</text>
+
+    <!-- Pull Quote Box -->
+    <line x1="220" y1="648" x2="380" y2="648" stroke="#18181b" stroke-width="1.5"/>
+    <text x="220" y="668" font-size="13" font-weight="700" font-style="italic" fill="#09090b">“Unified ticketing is</text>
+    <text x="220" y="685" font-size="13" font-weight="700" font-style="italic" fill="#09090b">only step one; express</text>
+    <text x="220" y="702" font-size="13" font-weight="700" font-style="italic" fill="#09090b">tracks come next.”</text>
+    <line x1="220" y1="714" x2="380" y2="714" stroke="#18181b" stroke-width="1.5"/>
+
+    <text x="220" y="736">Engineering tenders for the first</text>
+    <text x="220" y="751">three signaling upgrades open next</text>
+    <text x="220" y="766">month, with local manufacturers</text>
+    <text x="220" y="781">bidding to supply rolling stock.</text>
+    <text x="220" y="802">Environmental auditors noted the</text>
+    <text x="220" y="817">corridor will draw 70 percent of</text>
+    <text x="220" y="832">traction power from contracted</text>
+    <text x="220" y="847">solar and hydro facilities under</text>
+    <text x="220" y="862">a long-term green tariff.</text>
+  </g>
+
+  <!-- Column 3 text lines -->
+  <g font-family="Georgia, serif" font-size="10.5" fill="#18181b">
+    <text x="404" y="556" font-weight="700">Grid Capacity Expands</text>
+    <text x="404" y="574">Alongside transit expansion,</text>
+    <text x="404" y="589">regional utilities confirmed a</text>
+    <text x="404" y="604">42 percent clean-energy share</text>
+    <text x="404" y="619">during yesterday’s winter peak.</text>
+    <text x="404" y="640">Battery parks commissioned in</text>
+    <text x="404" y="655">October absorbed evening demand</text>
+    <text x="404" y="670">surges without fossil peaker</text>
+    <text x="404" y="685">plants firing across three states.</text>
+    <text x="404" y="706">Power economists say falling</text>
+    <text x="404" y="721">storage costs now make electric</text>
+    <text x="404" y="736">rail cheaper to operate per</text>
+    <text x="404" y="751">passenger-kilometer than diesel</text>
+    <text x="404" y="766">alternatives.</text>
+    <text x="404" y="787">Public consultations for station</text>
+    <text x="404" y="802">plazas and pedestrian overpasses</text>
+    <text x="404" y="817">begin January 9 at city halls</text>
+    <text x="404" y="832">and online portals.</text>
+    <text x="404" y="858" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#991b1b">CONTINUED ON PAGE 2 →</text>
+  </g>
+
+  <!-- Right Sidebar Column (Col 4) -->
+  <g transform="translate(590, 254)">
+    <rect width="182" height="28" fill="#18181b"/>
+    <text x="91" y="18" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" letter-spacing="1.4" fill="#ffffff">IN BRIEF • TODAY</text>
+
+    <text x="0" y="52" font-family="Georgia, serif" font-size="13.5" font-weight="700" fill="#09090b">Winter Tech Summit</text>
+    <text x="0" y="68" font-family="Georgia, serif" font-size="13.5" font-weight="700" fill="#09090b">Draws 14,000 Founders</text>
+    <text x="0" y="86" font-family="Georgia, serif" font-size="10" fill="#3f3f46">AI hardware and industrial</text>
+    <text x="0" y="100" font-family="Georgia, serif" font-size="10" fill="#3f3f46">robotics lead keynote demos</text>
+    <text x="0" y="114" font-family="Georgia, serif" font-size="10" fill="#3f3f46">at the Convention Center.</text>
+    <line x1="0" y1="128" x2="182" y2="128" stroke="#d4d4d8" stroke-width="1"/>
+
+    <text x="0" y="148" font-family="Georgia, serif" font-size="13.5" font-weight="700" fill="#09090b">Port Exports Hit</text>
+    <text x="0" y="164" font-family="Georgia, serif" font-size="13.5" font-weight="700" fill="#09090b">Six-Year Q4 High</text>
+    <text x="0" y="182" font-family="Georgia, serif" font-size="10" fill="#3f3f46">Automated container berths</text>
+    <text x="0" y="196" font-family="Georgia, serif" font-size="10" fill="#3f3f46">cut vessel turnaround times</text>
+    <text x="0" y="210" font-family="Georgia, serif" font-size="10" fill="#3f3f46">by 22 percent in November.</text>
+    <line x1="0" y1="224" x2="182" y2="224" stroke="#d4d4d8" stroke-width="1"/>
+
+    <text x="0" y="244" font-family="Georgia, serif" font-size="13.5" font-weight="700" fill="#09090b">Museum Reopens</text>
+    <text x="0" y="260" font-family="Georgia, serif" font-size="13.5" font-weight="700" fill="#09090b">Restored Glass Atrium</text>
+    <text x="0" y="278" font-family="Georgia, serif" font-size="10" fill="#3f3f46">Weekend admission will be</text>
+    <text x="0" y="292" font-family="Georgia, serif" font-size="10" fill="#3f3f46">free for students and families.</text>
+    <line x1="0" y1="308" x2="182" y2="308" stroke="#18181b" stroke-width="1.2"/>
+
+    <!-- Index Box -->
+    <rect x="0" y="324" width="182" height="176" fill="#F3F0E6" stroke="#27272a" stroke-width="0.9"/>
+    <text x="12" y="346" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="700" letter-spacing="1" fill="#18181b">INSIDE THIS EDITION</text>
+    <line x1="12" y1="354" x2="170" y2="354" stroke="#a1a1aa" stroke-width="0.8"/>
+    <text x="12" y="376" font-family="Georgia, serif" font-size="11" font-weight="700" fill="#18181b">Page 2</text>
+    <text x="64" y="376" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#3f3f46">Metro &amp; Civic Hub</text>
+    <text x="12" y="404" font-family="Georgia, serif" font-size="11" font-weight="700" fill="#18181b">Page 3</text>
+    <text x="64" y="404" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#3f3f46">Markets &amp; Tech</text>
+    <text x="12" y="432" font-family="Georgia, serif" font-size="11" font-weight="700" fill="#18181b">Page 4</text>
+    <text x="64" y="432" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#3f3f46">Opinion &amp; Sports</text>
+    <line x1="12" y1="450" x2="170" y2="450" stroke="#a1a1aa" stroke-width="0.8"/>
+    <text x="12" y="472" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#991b1b">MARKETS SNAPSHOT</text>
+    <text x="12" y="488" font-family="Helvetica, Arial, sans-serif" font-size="9.5" fill="#18181b">CHRON 100: 24,812 (+1.4%)</text>
+  </g>
+
+  <!-- Bottom Secondary Feature Strip -->
+  <line x1="28" y1="894" x2="772" y2="894" stroke="#09090b" stroke-width="2"/>
+  <rect x="28" y="908" width="744" height="184" fill="#F6F4EC" stroke="#d4d4d8" stroke-width="1"/>
+  <line x1="396" y1="922" x2="396" y2="1078" stroke="#d4d4d8" stroke-width="1"/>
+
+  <text x="44" y="934" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="700" letter-spacing="1.2" fill="#991b1b">SPECIAL FEATURE • DIGITAL TRANSFORMATION</text>
+  <text x="44" y="960" font-family="Georgia, serif" font-size="20" font-weight="700" fill="#09090b">Regional Publishers Embrace</text>
+  <text x="44" y="984" font-family="Georgia, serif" font-size="20" font-weight="700" fill="#09090b">Interactive Morning E-Papers</text>
+  <text x="44" y="1008" font-family="Georgia, serif" font-size="10.5" fill="#3f3f46">Subscriber retention jumps 34% when print-faithful layouts pair with</text>
+  <text x="44" y="1024" font-family="Georgia, serif" font-size="10.5" fill="#3f3f46">instant mobile zoom, fast edition archives, and one-tap sharing.</text>
+  <text x="44" y="1064" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#18181b">READ THE FULL REPORT ON PAGE 3 →</text>
+
+  <text x="414" y="934" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="700" letter-spacing="1.2" fill="#18181b">WEEKEND OUTLOOK • WEATHER &amp; TIDES</text>
+  <g transform="translate(414, 950)" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#18181b">
+    <rect x="0" y="0" width="106" height="62" fill="#ffffff" stroke="#d4d4d8"/>
+    <text x="53" y="20" text-anchor="middle" font-weight="700">TODAY</text>
+    <text x="53" y="39" text-anchor="middle" font-family="Georgia, serif" font-size="15" font-weight="700">18° / 9°</text>
+    <text x="53" y="54" text-anchor="middle" font-size="8.5" fill="#52525b">Clear Skies</text>
+
+    <rect x="116" y="0" width="106" height="62" fill="#ffffff" stroke="#d4d4d8"/>
+    <text x="169" y="20" text-anchor="middle" font-weight="700">SATURDAY</text>
+    <text x="169" y="39" text-anchor="middle" font-family="Georgia, serif" font-size="15" font-weight="700">19° / 10°</text>
+    <text x="169" y="54" text-anchor="middle" font-size="8.5" fill="#52525b">Sunny Breeze</text>
+
+    <rect x="232" y="0" width="106" height="62" fill="#ffffff" stroke="#d4d4d8"/>
+    <text x="285" y="20" text-anchor="middle" font-weight="700">SUNDAY</text>
+    <text x="285" y="39" text-anchor="middle" font-family="Georgia, serif" font-size="15" font-weight="700">16° / 8°</text>
+    <text x="285" y="54" text-anchor="middle" font-size="8.5" fill="#52525b">Light Clouds</text>
+
+    <text x="0" y="88" font-size="9.5" fill="#3f3f46">Air Quality Index: 38 (Good) • Sunrise 6:48 AM • Sunset 5:41 PM</text>
+    <text x="0" y="106" font-size="9.5" fill="#3f3f46">High Tide: 11:14 AM (2.4m) • Low Tide: 5:32 PM (0.6m)</text>
+  </g>
+
+  <!-- Footer -->
+  <text x="400" y="1112" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="8.5" letter-spacing="1" fill="#71717a">THE DAILY CHRONICLE • DIGITAL E-PAPER EDITION • PAGE 1</text>
+</svg>
