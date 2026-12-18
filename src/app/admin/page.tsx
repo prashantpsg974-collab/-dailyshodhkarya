@@ -1,6 +1,11 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { EditionRecord, isSupabaseConfigured } from "@/lib/supabase/config";
+import {
+  EDITIONS_PAGE_SIZE,
+  EDITION_ADMIN_COLUMNS,
+  EditionRecord,
+  isSupabaseConfigured,
+} from "@/lib/supabase/config";
 import { AdminDashboard } from "@/components/admin/AdminDashboard";
 
 export const dynamic = "force-dynamic";
@@ -19,15 +24,24 @@ export default async function AdminPage() {
     redirect("/admin/login");
   }
 
-  const { data: editions } = await supabase
+  // Fetch PAGE_SIZE + 1 rows using covering index (publish_date DESC) to detect hasMore without COUNT(*)
+  const { data: rows } = await supabase
     .from("editions")
-    .select("*")
-    .order("publish_date", { ascending: false });
+    .select(EDITION_ADMIN_COLUMNS)
+    .order("publish_date", { ascending: false })
+    .limit(EDITIONS_PAGE_SIZE + 1);
+
+  const allRows = (rows as EditionRecord[] | null) ?? [];
+  const hasMore = allRows.length > EDITIONS_PAGE_SIZE;
+  const initialEditions = hasMore
+    ? allRows.slice(0, EDITIONS_PAGE_SIZE)
+    : allRows;
 
   return (
     <AdminDashboard
       userEmail={user.email ?? ""}
-      initialEditions={(editions as EditionRecord[] | null) ?? []}
+      initialEditions={initialEditions}
+      initialHasMore={hasMore}
     />
   );
 }

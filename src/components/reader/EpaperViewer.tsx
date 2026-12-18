@@ -41,7 +41,11 @@ import {
   toMarathiDigits,
 } from "@/lib/epaper-data";
 import { createClient } from "@/lib/supabase/client";
-import { EditionRecord, isSupabaseConfigured } from "@/lib/supabase/config";
+import {
+  EDITION_READER_COLUMNS,
+  EditionRecord,
+  isSupabaseConfigured,
+} from "@/lib/supabase/config";
 import { AdSlot } from "@/components/AdSlot";
 
 // Configure PDF.js v11 worker from local public copy (exact match for installed pdfjs-dist)
@@ -146,7 +150,7 @@ export default function EpaperViewer() {
 
     supabase
       .from("editions")
-      .select("*")
+      .select(EDITION_READER_COLUMNS)
       .eq("publish_date", rawDate)
       .maybeSingle()
       .then(({ data, error }) => {

@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import {
+  EDITIONS_PAGE_SIZE,
+  EDITION_ADMIN_COLUMNS,
   EPAPERS_BUCKET,
   EditionRecord,
   extractStoragePathFromUrl,
@@ -33,6 +35,7 @@ import {
 interface AdminDashboardProps {
   userEmail: string;
   initialEditions: EditionRecord[];
+  initialHasMore?: boolean;
 }
 
 function getLocalTodayIso(): string {
@@ -60,11 +63,14 @@ function formatFileSizeMb(bytes: number): string {
 export function AdminDashboard({
   userEmail,
   initialEditions,
+  initialHasMore = false,
 }: AdminDashboardProps) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [editions, setEditions] = useState<EditionRecord[]>(initialEditions);
+  const [hasMore, setHasMore] = useState<boolean>(initialHasMore);
+  const [isLoadingMore, setIsLoadingMore] = useState<boolean>(false);
   const [publishDate, setPublishDate] = useState<string>(getLocalTodayIso);
   const [title, setTitle] = useState<string>("Main Edition");
   const [summary, setSummary] = useState<string>("");
@@ -161,17 +167,7 @@ export function AdminDashboard({
       const fileUrl = publicData.publicUrl;
       setUploadStep("saving");
 
-      // 3. Upsert or update existing row for publish_date in public.editions
-      const { data: existingRow, error: lookupError } = await supabase
-        .from("editions")
-        .select("id")
-        .eq("publish_date", publishDate)
-        .maybeSingle();
-
-      if (lookupError) {
-        throw new Error(`Database lookup failed: ${lookupError.message}`);
-      }
-
+      // 3. Atomic UPSERT into public.editions on publish_date (eliminates select-then-write race condition)
       const payload = {
         title: title.trim(),
         publish_date: publishDate,
@@ -179,26 +175,17 @@ export function AdminDashboard({
         summary: summary.trim() || null,
       };
 
-      let savedRecord: EditionRecord | null = null;
+      const { data, error: upsertError } = await supabase
+        .from("editions")
+        .upsert(payload, { onConflict: "publish_date" })
+        .select(EDITION_ADMIN_COLUMNS)
+        .single();
 
-      if (existingRow?.id) {
-        const { data, error } = await supabase
-          .from("editions")
-          .update(payload)
-          .eq("id", existingRow.id)
-          .select("*")
-          .single();
-        if (error) throw new Error(error.message);
-        savedRecord = data as EditionRecord;
-      } else {
-        const { data, error } = await supabase
-          .from("editions")
-          .insert(payload)
-          .select("*")
-          .single();
-        if (error) throw new Error(error.message);
-        savedRecord = data as EditionRecord;
+      if (upsertError) {
+        throw new Error(`Database upsert failed: ${upsertError.message}`);
       }
+
+      const savedRecord = data as EditionRecord;
 
       setUploadStep("done");
 
@@ -236,6 +223,36 @@ export function AdminDashboard({
       const msg =
         err instanceof Error ? err.message : "अंक अपलोड करताना त्रुटी आली.";
       toast.error(msg);
+    }
+  };
+
+  const handleLoadMore = async () => {
+    const lastEdition = editions[editions.length - 1];
+    if (!lastEdition || isLoadingMore) return;
+
+    setIsLoadingMore(true);
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from("editions")
+        .select(EDITION_ADMIN_COLUMNS)
+        .lt("publish_date", lastEdition.publish_date)
+        .order("publish_date", { ascending: false })
+        .limit(EDITIONS_PAGE_SIZE + 1);
+
+      if (error) throw new Error(error.message);
+
+      const rows = (data as EditionRecord[] | null) ?? [];
+      const more = rows.length > EDITIONS_PAGE_SIZE;
+      const pageSlice = more ? rows.slice(0, EDITIONS_PAGE_SIZE) : rows;
+      setHasMore(more);
+      setEditions((prev) => [...prev, ...pageSlice]);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "पुढील अंक लोड करताना त्रुटी आली."
+      );
+    } finally {
+      setIsLoadingMore(false);
     }
   };
 
@@ -679,6 +696,26 @@ export function AdminDashboard({
                   );
                 })}
               </div>
+              {/* Cursor/Keyset Pagination Load More */}
+              {hasMore && (
+                <div className="mt-5 flex justify-center border-t border-stone-100 pt-4">
+                  <button
+                    type="button"
+                    onClick={handleLoadMore}
+                    disabled={isLoadingMore}
+                    className="inline-flex items-center gap-2 rounded-xl border border-stone-300 bg-stone-50 px-5 py-2.5 text-xs font-bold text-stone-800 transition hover:border-red-400 hover:bg-red-50 hover:text-red-700 disabled:opacity-60 cursor-pointer"
+                  >
+                    {isLoadingMore ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <span>लोड होत आहे...</span>
+                      </>
+                    ) : (
+                      <span>अधिक जुने अंक पहा (Load More)</span>
+                    )}
+                  </button>
+                </div>
+              )}
             </>
           )}
         </section>

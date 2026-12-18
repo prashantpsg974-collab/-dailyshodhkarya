@@ -18,6 +18,12 @@ export interface EditionRecord {
   created_at?: string;
 }
 
+export const EDITIONS_PAGE_SIZE = 50;
+export const EDITION_ADMIN_COLUMNS =
+  "id, title, publish_date, file_url, summary, created_at" as const;
+export const EDITION_READER_COLUMNS =
+  "id, title, publish_date, file_url, summary" as const;
+
 export const EPAPERS_BUCKET = "epapers";
 
 /**
