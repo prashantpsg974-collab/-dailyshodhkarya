@@ -111,14 +111,37 @@ export default function EpaperViewer() {
   const hasExplicitDate = Boolean(dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam));
   const rawDate = hasExplicitDate ? dateParam! : todayIso;
   const activeEditionId = searchParams.get("edition") ?? "main";
-  const rawPage = Number(searchParams.get("page") ?? "1");
+  const rawPageParam = Number(searchParams.get("page") ?? "1");
+  const initialPage =
+    Number.isFinite(rawPageParam) && rawPageParam >= 1 ? rawPageParam : 1;
 
   const [numPages, setNumPages] = useState<number>(4);
-  const activePage = useMemo(() => {
-    const maxPages = Math.max(1, numPages);
-    if (!Number.isFinite(rawPage) || rawPage < 1) return 1;
-    return Math.min(rawPage, maxPages);
-  }, [rawPage, numPages]);
+  const [activePage, setActivePage] = useState<number>(initialPage);
+  const [isDesktop, setIsDesktop] = useState<boolean>(true);
+
+  const clampedPage = Math.max(1, Math.min(activePage, Math.max(1, numPages)));
+
+  // Keep activePage synced on browser Back/Forward navigation
+  useEffect(() => {
+    const handlePopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      const parsed = Number(params.get("page") ?? "1");
+      if (Number.isFinite(parsed) && parsed >= 1) {
+        setActivePage(parsed);
+      }
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
+  // Track lg breakpoint so we never mount hidden duplicate <Document> thumbnail trees
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const update = () => setIsDesktop(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
 
   const [pdfSource, setPdfSource] = useState<string>(SAMPLE_PDF_URL);
   const [remoteEdition, setRemoteEdition] = useState<EditionRecord | null>(null);
@@ -223,13 +246,22 @@ export default function EpaperViewer() {
 
   const goToPage = useCallback(
     (targetPage: number) => {
-      if (targetPage < 1 || targetPage > numPages) return;
-      transformRef.current?.resetTransform(0);
-      setZoomScale(1);
-      updateRoute(activeDate, activeEditionId, targetPage);
+      const clamped = Math.max(1, Math.min(targetPage, Math.max(1, numPages)));
+      setActivePage(clamped);
+      if (zoomScale > 1.01) {
+        transformRef.current?.resetTransform(0);
+        setZoomScale(1);
+      }
+      if (typeof window !== "undefined") {
+        const url = new URL(window.location.href);
+        url.searchParams.set("date", activeDate);
+        url.searchParams.set("edition", activeEditionId);
+        url.searchParams.set("page", String(clamped));
+        window.history.replaceState(window.history.state, "", url.toString());
+      }
       setMobileDrawerOpen(false);
     },
-    [activeDate, activeEditionId, numPages, updateRoute]
+    [activeDate, activeEditionId, numPages, zoomScale]
   );
 
   // Keyboard navigation
@@ -240,9 +272,9 @@ export default function EpaperViewer() {
         return;
       }
       if (e.key === "ArrowRight") {
-        goToPage(activePage + 1);
+        goToPage(clampedPage + 1);
       } else if (e.key === "ArrowLeft") {
-        goToPage(activePage - 1);
+        goToPage(clampedPage - 1);
       } else if (e.key === "0") {
         transformRef.current?.resetTransform(180);
         setZoomScale(1);
@@ -250,7 +282,7 @@ export default function EpaperViewer() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activePage, goToPage, selectedStory]);
+  }, [clampedPage, goToPage, selectedStory]);
 
   const handleLocalPdfSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -262,6 +294,7 @@ export default function EpaperViewer() {
     setPdfLoadError(null);
     setCustomFileName(file.name);
     setPdfSource(objectUrl);
+    setActivePage(1);
     transformRef.current?.resetTransform(0);
     setZoomScale(1);
     updateRoute(activeDate, activeEditionId, 1);
@@ -274,6 +307,7 @@ export default function EpaperViewer() {
     setPdfLoadError(null);
     setCustomFileName(null);
     setPdfSource(SAMPLE_PDF_URL);
+    setActivePage(1);
     transformRef.current?.resetTransform(0);
     setZoomScale(1);
   };
@@ -281,7 +315,7 @@ export default function EpaperViewer() {
   const handleWhatsAppShare = () => {
     const currentUrl =
       typeof window !== "undefined" ? window.location.href : "";
-    const message = `${NEWSPAPER_INFO.name} (${edition.displayDate}) - पान ${toMarathiDigits(activePage)} येथे वाचा:\n${currentUrl}`;
+    const message = `${NEWSPAPER_INFO.name} (${edition.displayDate}) - पान ${toMarathiDigits(clampedPage)} येथे वाचा:\n${currentUrl}`;
     const waUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
     window.open(waUrl, "_blank", "noopener,noreferrer");
   };
@@ -291,7 +325,7 @@ export default function EpaperViewer() {
     [numPages]
   );
 
-  const formattedCounter = `${String(activePage).padStart(2, "0")} / ${String(
+  const formattedCounter = `${String(clampedPage).padStart(2, "0")} / ${String(
     numPages
   ).padStart(2, "0")}`;
 
@@ -318,7 +352,7 @@ export default function EpaperViewer() {
     >
       <div className="grid grid-cols-2 gap-3">
         {pageNumbers.map((pageNum) => {
-          const isActive = pageNum === activePage;
+          const isActive = pageNum === clampedPage;
           const meta = edition.pages[pageNum - 1];
           return (
             <button
@@ -334,7 +368,8 @@ export default function EpaperViewer() {
               <div className="relative flex aspect-[2/3] w-full items-center justify-center overflow-hidden bg-[#fbf8f3]">
                 <Page
                   pageNumber={pageNum}
-                  width={130}
+                  width={120}
+                  devicePixelRatio={1}
                   renderTextLayer={false}
                   renderAnnotationLayer={false}
                   loading={
@@ -485,7 +520,7 @@ export default function EpaperViewer() {
                 aria-label="पाने निवडा"
               >
                 {pageNumbers.map((pageNum) => {
-                  const isActive = pageNum === activePage;
+                  const isActive = pageNum === clampedPage;
                   return (
                     <button
                       key={pageNum}
@@ -591,7 +626,7 @@ export default function EpaperViewer() {
                   aria-label="आवृत्ती बदला"
                   value={activeEditionId}
                   onChange={(e) =>
-                    updateRoute(activeDate, e.target.value, activePage)
+                    updateRoute(activeDate, e.target.value, clampedPage)
                   }
                   className="rounded-md border border-stone-200 bg-white px-2 py-1 text-xs font-semibold text-stone-800 outline-none focus:border-red-600"
                 >
@@ -639,25 +674,52 @@ export default function EpaperViewer() {
                 sidebarOpen ? "lg:col-span-8" : "lg:col-span-12"
               }`}
             >
+              {/* Top Canvas Page Navigation Strip */}
+              <div className="mb-2.5 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => goToPage(clampedPage - 1)}
+                  disabled={clampedPage <= 1}
+                  className="inline-flex items-center gap-1 rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-xs font-bold text-stone-800 shadow-xs transition hover:border-red-400 hover:bg-red-50 hover:text-red-700 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  <span>मागील पान</span>
+                </button>
+
+                <span className="rounded-full bg-white/95 px-3 py-1 text-xs font-extrabold text-stone-800 shadow-2xs">
+                  पान {toMarathiDigits(clampedPage)} / {toMarathiDigits(numPages)}
+                </span>
+
+                <button
+                  type="button"
+                  onClick={() => goToPage(clampedPage + 1)}
+                  disabled={clampedPage >= numPages}
+                  className="inline-flex items-center gap-1 rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-xs font-bold text-stone-800 shadow-xs transition hover:border-red-400 hover:bg-red-50 hover:text-red-700 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <span>पुढील पान</span>
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+
               {/* Floating Left / Right Edge Arrows */}
               <button
                 type="button"
-                onClick={() => goToPage(activePage - 1)}
-                disabled={activePage <= 1}
+                onClick={() => goToPage(clampedPage - 1)}
+                disabled={clampedPage <= 1}
                 aria-label="मागील पान"
                 title="मागील पान"
-                className="absolute left-3 top-1/2 z-20 -translate-y-1/2 rounded-full border border-stone-300 bg-white/95 p-2.5 text-stone-800 shadow-lg backdrop-blur-xs transition hover:bg-red-700 hover:text-white disabled:pointer-events-none disabled:opacity-30 sm:left-5 sm:p-3 cursor-pointer"
+                className="absolute left-3 top-1/2 z-30 -translate-y-1/2 rounded-full border border-stone-300 bg-white/95 p-2.5 text-stone-800 shadow-lg backdrop-blur-xs transition hover:bg-red-700 hover:text-white disabled:pointer-events-none disabled:opacity-30 sm:left-5 sm:p-3 cursor-pointer"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
 
               <button
                 type="button"
-                onClick={() => goToPage(activePage + 1)}
-                disabled={activePage >= numPages}
+                onClick={() => goToPage(clampedPage + 1)}
+                disabled={clampedPage >= numPages}
                 aria-label="पुढील पान"
                 title="पुढील पान"
-                className="absolute right-3 top-1/2 z-20 -translate-y-1/2 rounded-full border border-stone-300 bg-white/95 p-2.5 text-stone-800 shadow-lg backdrop-blur-xs transition hover:bg-red-700 hover:text-white disabled:pointer-events-none disabled:opacity-30 sm:right-5 sm:p-3 cursor-pointer"
+                className="absolute right-3 top-1/2 z-30 -translate-y-1/2 rounded-full border border-stone-300 bg-white/95 p-2.5 text-stone-800 shadow-lg backdrop-blur-xs transition hover:bg-red-700 hover:text-white disabled:pointer-events-none disabled:opacity-30 sm:right-5 sm:p-3 cursor-pointer"
               >
                 <ChevronRight className="h-5 w-5" />
               </button>
@@ -737,44 +799,41 @@ export default function EpaperViewer() {
                           </div>
                         }
                       >
-                        <AnimatePresence mode="wait">
-                          <motion.div
-                            key={`${pdfSource}-${activeDate}-${activePage}`}
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            transition={{ duration: 0.18 }}
-                            className="overflow-hidden rounded-lg bg-[#fbf8f3] shadow-2xl ring-1 ring-stone-300"
-                          >
-                            {/* Dynamic Date/Edition Masthead Strip */}
-                            <div className="flex items-center justify-between border-b border-stone-300 bg-stone-100 px-3 py-1.5 text-[11px] font-bold text-stone-700">
-                              <span>
-                                {NEWSPAPER_INFO.name} •{" "}
-                                {remoteEdition?.title ?? edition.editionLabel}
-                              </span>
-                              <span>
-                                {remoteEdition?.publish_date ?? edition.displayDate} | पान{" "}
-                                {toMarathiDigits(activePage)} /{" "}
-                                {toMarathiDigits(numPages)}
-                              </span>
-                            </div>
+                        <motion.div
+                          key={`${pdfSource}-${activeDate}-${clampedPage}`}
+                          initial={{ opacity: 0.45 }}
+                          animate={{ opacity: 1 }}
+                          transition={{ duration: 0.16 }}
+                          className="overflow-hidden rounded-lg bg-[#fbf8f3] shadow-2xl ring-1 ring-stone-300"
+                        >
+                          {/* Dynamic Date/Edition Masthead Strip */}
+                          <div className="flex items-center justify-between border-b border-stone-300 bg-stone-100 px-3 py-1.5 text-[11px] font-bold text-stone-700">
+                            <span>
+                              {NEWSPAPER_INFO.name} •{" "}
+                              {remoteEdition?.title ?? edition.editionLabel}
+                            </span>
+                            <span>
+                              {remoteEdition?.publish_date ?? edition.displayDate} | पान{" "}
+                              {toMarathiDigits(clampedPage)} /{" "}
+                              {toMarathiDigits(numPages)}
+                            </span>
+                          </div>
 
-                            <Page
-                              pageNumber={activePage}
-                              width={pageWidth}
-                              renderTextLayer
-                              renderAnnotationLayer
-                              loading={
-                                <div
-                                  style={{ width: pageWidth }}
-                                  className="flex aspect-[2/3] items-center justify-center bg-[#fbf8f3] text-xs font-bold text-stone-500"
-                                >
-                                  पान {toMarathiDigits(activePage)} लोड होत आहे...
-                                </div>
-                              }
-                            />
-                          </motion.div>
-                        </AnimatePresence>
+                          <Page
+                            pageNumber={clampedPage}
+                            width={pageWidth}
+                            renderTextLayer
+                            renderAnnotationLayer
+                            loading={
+                              <div
+                                style={{ width: pageWidth }}
+                                className="flex aspect-[2/3] items-center justify-center bg-[#fbf8f3] text-xs font-bold text-stone-500"
+                              >
+                                पान {toMarathiDigits(clampedPage)} लोड होत आहे...
+                              </div>
+                            }
+                          />
+                        </motion.div>
                       </Document>
                     </div>
                   </TransformComponent>
@@ -789,13 +848,13 @@ export default function EpaperViewer() {
                     : "झूम करण्यासाठी डबल-टॅप करा, पिंच करा किंवा + बटण दाबा"}
                 </span>
                 <span>
-                  पान {toMarathiDigits(activePage)} / {toMarathiDigits(numPages)}
+                  पान {toMarathiDigits(clampedPage)} / {toMarathiDigits(numPages)}
                 </span>
               </div>
             </section>
 
             {/* DESKTOP COLLAPSIBLE RIGHT SIDEBAR */}
-            {sidebarOpen && (
+            {sidebarOpen && isDesktop && (
               <aside className="hidden space-y-5 lg:col-span-4 lg:block">
                 <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
                   <div className="grid grid-cols-2 gap-1 border-b border-stone-200 bg-stone-50 p-1.5">
@@ -839,6 +898,7 @@ export default function EpaperViewer() {
           </div>
 
           {/* MOBILE BOTTOM TABBED PANEL + DRAWER TOGGLE */}
+          {!isDesktop && (
           <section className="lg:hidden">
             <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
               <div className="grid grid-cols-2 gap-1 border-b border-stone-200 bg-stone-50 p-1.5">
@@ -869,7 +929,7 @@ export default function EpaperViewer() {
               </div>
               <div className="p-4">
                 {activeTab === "pages"
-                  ? renderPagesThumbnails()
+                  ? !mobileDrawerOpen && renderPagesThumbnails()
                   : renderMostReadList()}
               </div>
             </div>
@@ -886,6 +946,7 @@ export default function EpaperViewer() {
               </button>
             </div>
           </section>
+          )}
 
           {/* AD SLOT 3: BOTTOM BANNER */}
           <AdSlot variant="banner" slotLabel="Advertisement • जाहिरात" />
