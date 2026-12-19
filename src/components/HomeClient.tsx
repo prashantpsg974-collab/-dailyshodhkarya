@@ -15,11 +15,12 @@ import {
 } from "lucide-react";
 import {
   EDITIONS,
-  TODAY_DATE,
   formatMarathiDate,
   getEditionByDate,
+  getTodayIsoIST,
   toMarathiDigits,
 } from "@/lib/epaper-data";
+import type { EditionRecord } from "@/lib/supabase/config";
 import { SiteHeader } from "@/components/SiteHeader";
 import { AdSlot } from "@/components/AdSlot";
 import { CalendarArchive } from "@/components/CalendarArchive";
@@ -27,22 +28,43 @@ import { GamesWidget } from "@/components/GamesWidget";
 import { AboutSection } from "@/components/AboutSection";
 import { SiteFooter } from "@/components/SiteFooter";
 
-export function HomeClient() {
-  const [selectedDate, setSelectedDate] = useState<string>(TODAY_DATE);
+interface HomeClientProps {
+  todayDate?: string;
+  latestEdition?: EditionRecord | null;
+  uploadedDates?: string[];
+}
+
+export function HomeClient({
+  todayDate,
+  latestEdition = null,
+  uploadedDates = [],
+}: HomeClientProps) {
+  const effectiveToday = todayDate || getTodayIsoIST();
+  const effectiveLatestDate = latestEdition?.publish_date ?? effectiveToday;
+  const maxSelectableDate =
+    effectiveLatestDate > effectiveToday ? effectiveLatestDate : effectiveToday;
+
+  const [selectedDate, setSelectedDate] = useState<string>(effectiveLatestDate);
   const [selectedEdition, setSelectedEdition] = useState<string>("main");
   const [gamesModalOpen, setGamesModalOpen] = useState(false);
 
   const activeEdition = useMemo(
-    () => getEditionByDate(selectedDate, selectedEdition),
-    [selectedDate, selectedEdition]
+    () => getEditionByDate(selectedDate, selectedEdition, maxSelectableDate),
+    [selectedDate, selectedEdition, maxSelectableDate]
   );
 
-  const todayFormatted = useMemo(() => formatMarathiDate(TODAY_DATE), []);
+  const latestFormatted = useMemo(
+    () => formatMarathiDate(effectiveLatestDate),
+    [effectiveLatestDate]
+  );
   const readerUrl = `/reader?date=${activeEdition.date}&edition=${activeEdition.editionId}&page=1`;
 
   return (
     <div className="flex min-h-screen flex-col">
-      <SiteHeader onOpenGames={() => setGamesModalOpen(true)} />
+      <SiteHeader
+        onOpenGames={() => setGamesModalOpen(true)}
+        activeDate={effectiveLatestDate}
+      />
 
       <main className="mx-auto w-full max-w-7xl flex-1 space-y-8 px-4 py-6 sm:py-8">
         {/* HERO SECTION */}
@@ -57,7 +79,7 @@ export function HomeClient() {
             <div>
               <div className="inline-flex items-center gap-2 rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-bold text-red-700">
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>आजचा अंक • {todayFormatted.full}</span>
+                <span>आजचा अंक • {latestFormatted.full}</span>
               </div>
 
               <h1 className="mt-4 font-serif text-3xl font-extrabold leading-tight text-stone-900 sm:text-4xl">
@@ -103,9 +125,9 @@ export function HomeClient() {
                     id="date-select"
                     type="date"
                     min="2026-01-01"
-                    max={TODAY_DATE}
+                    max={maxSelectableDate}
                     value={selectedDate}
-                    onChange={(e) => setSelectedDate(e.target.value || TODAY_DATE)}
+                    onChange={(e) => setSelectedDate(e.target.value || effectiveLatestDate)}
                     className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-semibold text-stone-900 outline-none focus:border-red-600 focus:ring-2 focus:ring-red-100"
                   />
                 </div>
@@ -213,6 +235,8 @@ export function HomeClient() {
             <CalendarArchive
               selectedDate={selectedDate}
               selectedEdition={selectedEdition}
+              todayDate={effectiveToday}
+              uploadedDates={uploadedDates}
               onSelectDate={(d) => setSelectedDate(d)}
             />
 
@@ -277,7 +301,7 @@ export function HomeClient() {
         <AboutSection />
       </main>
 
-      <SiteFooter />
+      <SiteFooter latestDate={effectiveLatestDate} />
     </div>
   );
 }

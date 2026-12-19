@@ -1,9 +1,14 @@
 import React from "react";
 import Link from "next/link";
 import { Mail, Phone } from "lucide-react";
-import { NEWSPAPER_INFO, TODAY_DATE } from "@/lib/epaper-data";
+import { NEWSPAPER_INFO, getTodayIsoIST } from "@/lib/epaper-data";
 
-export function SiteFooter() {
+interface SiteFooterProps {
+  latestDate?: string;
+}
+
+export function SiteFooter({ latestDate }: SiteFooterProps) {
+  const readerDate = latestDate || getTodayIsoIST();
   return (
     <footer className="mt-12 border-t border-stone-200 bg-stone-900 text-stone-300">
       <div className="mx-auto max-w-7xl px-4 py-10">
@@ -34,7 +39,7 @@ export function SiteFooter() {
               </li>
               <li>
                 <Link
-                  href={`/reader?date=${TODAY_DATE}&edition=main&page=1`}
+                  href={`/reader?date=${readerDate}&edition=main&page=1`}
                   className="hover:text-white transition"
                 >
                   आजचा ई-पेपर वाचा

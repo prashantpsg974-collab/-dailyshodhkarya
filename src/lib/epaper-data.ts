@@ -34,7 +34,16 @@ export interface EditionData {
   mostRead: HeadlineSnippet[];
 }
 
-export const TODAY_DATE = "2026-12-18";
+export function getTodayIsoIST(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
+export const TODAY_DATE = getTodayIsoIST();
 
 export const NEWSPAPER_INFO = {
   name: "दैनिक शोध कार्य",
@@ -91,7 +100,8 @@ export function toMarathiDigits(value: string | number): string {
 export function parseIsoDate(dateStr: string): Date {
   const [y, m, d] = dateStr.split("-").map(Number);
   if (!y || !m || !d) {
-    return new Date(2026, 11, 18);
+    const now = getTodayIsoIST().split("-").map(Number);
+    return new Date(now[0], now[1] - 1, now[2]);
   }
   return new Date(y, m - 1, d);
 }
@@ -122,23 +132,16 @@ export function formatMarathiDate(dateStr: string): {
   };
 }
 
-export function isDateAvailable(dateStr: string): boolean {
-  // Mock archive supports dates from 2026-01-01 up to TODAY_DATE (2026-12-18)
-  return dateStr >= "2026-01-01" && dateStr <= TODAY_DATE;
+export function isDateAvailable(
+  dateStr: string,
+  maxDate: string = getTodayIsoIST(),
+  extraDates?: string[]
+): boolean {
+  if (extraDates?.includes(dateStr)) return true;
+  return dateStr >= "2026-01-01" && dateStr <= maxDate;
 }
 
-export const RECENT_EDITION_DATES: string[] = [
-  "2026-12-18",
-  "2026-12-17",
-  "2026-12-16",
-  "2026-12-15",
-  "2026-12-14",
-  "2026-12-13",
-  "2026-12-12",
-  "2026-12-11",
-  "2026-12-10",
-  "2026-12-09",
-];
+export const RECENT_EDITION_DATES: string[] = [];
 
 const BASE_PAGES: EpaperPage[] = [
   {
@@ -241,25 +244,29 @@ const STORY_TEMPLATES: HeadlineSnippet[] = [
 ];
 
 export function getEditionByDate(
-  dateStr: string = TODAY_DATE,
-  editionId: string = "main"
+  dateStr: string = getTodayIsoIST(),
+  editionId: string = "main",
+  maxDate: string = getTodayIsoIST()
 ): EditionData {
-  const safeDate = isDateAvailable(dateStr) ? dateStr : TODAY_DATE;
+  const safeDate = /^\d{4}-\d{2}-\d{2}$/.test(dateStr) && dateStr >= "2026-01-01"
+    ? dateStr
+    : maxDate;
   const formatted = formatMarathiDate(safeDate);
   const edition = EDITIONS.find((e) => e.id === editionId) ?? EDITIONS[0];
 
   // Compute deterministic mock issue number based on date difference from 2026-01-01
   const dt = parseIsoDate(safeDate);
-  const startOfYear = new Date(2026, 0, 1);
+  const startOfYear = new Date(dt.getFullYear(), 0, 1);
   const dayOfYear = Math.max(
     1,
     Math.floor((dt.getTime() - startOfYear.getTime()) / (1000 * 60 * 60 * 24)) + 1
   );
 
+  const todayIso = getTodayIsoIST();
   // Rotate or slightly customize lead snippet order for older dates so archive feels alive
   const shift = dayOfYear % STORY_TEMPLATES.length;
   const rotatedStories =
-    safeDate === TODAY_DATE
+    safeDate === todayIso || safeDate === maxDate
       ? STORY_TEMPLATES
       : [
           ...STORY_TEMPLATES.slice(shift),

@@ -35,9 +35,8 @@ import {
   EDITIONS,
   HeadlineSnippet,
   NEWSPAPER_INFO,
-  TODAY_DATE,
   getEditionByDate,
-  isDateAvailable,
+  getTodayIsoIST,
   toMarathiDigits,
 } from "@/lib/epaper-data";
 import { createClient } from "@/lib/supabase/client";
@@ -107,8 +106,10 @@ export default function EpaperViewer() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const rawDate = searchParams.get("date") ?? TODAY_DATE;
-  const activeDate = isDateAvailable(rawDate) ? rawDate : TODAY_DATE;
+  const todayIso = useMemo(() => getTodayIsoIST(), []);
+  const dateParam = searchParams.get("date");
+  const hasExplicitDate = Boolean(dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam));
+  const rawDate = hasExplicitDate ? dateParam! : todayIso;
   const activeEditionId = searchParams.get("edition") ?? "main";
   const rawPage = Number(searchParams.get("page") ?? "1");
 
@@ -135,9 +136,13 @@ export default function EpaperViewer() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [pageWidth, setPageWidth] = useState<number>(760);
 
+  const activeDate = remoteEdition?.publish_date && !hasExplicitDate
+    ? remoteEdition.publish_date
+    : rawDate;
+
   const edition = useMemo(
-    () => getEditionByDate(activeDate, activeEditionId),
-    [activeDate, activeEditionId]
+    () => getEditionByDate(activeDate, activeEditionId, todayIso),
+    [activeDate, activeEditionId, todayIso]
   );
 
   // Fetch uploaded edition PDF from Supabase when configured
@@ -148,28 +153,36 @@ export default function EpaperViewer() {
     let cancelled = false;
     const supabase = createClient();
 
-    supabase
-      .from("editions")
-      .select(EDITION_READER_COLUMNS)
-      .eq("publish_date", rawDate)
-      .maybeSingle()
-      .then(({ data, error }) => {
-        if (cancelled) return;
-        if (!error && data && (data as EditionRecord).file_url) {
-          const rec = data as EditionRecord;
-          setRemoteEdition(rec);
-          setPdfSource(rec.file_url);
-          setPdfLoadError(null);
-        } else {
-          setRemoteEdition(null);
-          setPdfSource(SAMPLE_PDF_URL);
-        }
-      });
+    const query = hasExplicitDate
+      ? supabase
+          .from("editions")
+          .select(EDITION_READER_COLUMNS)
+          .eq("publish_date", rawDate)
+          .maybeSingle()
+      : supabase
+          .from("editions")
+          .select(EDITION_READER_COLUMNS)
+          .order("publish_date", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+    query.then(({ data, error }) => {
+      if (cancelled) return;
+      if (!error && data && (data as EditionRecord).file_url) {
+        const rec = data as EditionRecord;
+        setRemoteEdition(rec);
+        setPdfSource(rec.file_url);
+        setPdfLoadError(null);
+      } else {
+        setRemoteEdition(null);
+        setPdfSource(SAMPLE_PDF_URL);
+      }
+    });
 
     return () => {
       cancelled = true;
     };
-  }, [rawDate, customFileName]);
+  }, [rawDate, hasExplicitDate, customFileName]);
 
   // Clean up object URL if user uploaded a local PDF
   useEffect(() => {
@@ -593,7 +606,12 @@ export default function EpaperViewer() {
                   aria-label="तारीख बदला"
                   type="date"
                   min="2026-01-01"
-                  max={TODAY_DATE}
+                  max={
+                    remoteEdition?.publish_date &&
+                    remoteEdition.publish_date > todayIso
+                      ? remoteEdition.publish_date
+                      : todayIso
+                  }
                   value={activeDate}
                   onChange={(e) => {
                     if (e.target.value) {

@@ -6,8 +6,8 @@ import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, ExternalLink } fro
 import {
   MARATHI_MONTHS,
   MARATHI_WEEKDAYS_SHORT,
-  TODAY_DATE,
   formatIsoDate,
+  getTodayIsoIST,
   isDateAvailable,
   parseIsoDate,
   toMarathiDigits,
@@ -16,16 +16,29 @@ import {
 interface CalendarArchiveProps {
   selectedDate: string;
   selectedEdition: string;
+  todayDate?: string;
+  uploadedDates?: string[];
   onSelectDate?: (date: string) => void;
 }
 
 export function CalendarArchive({
   selectedDate,
   selectedEdition,
+  todayDate,
+  uploadedDates = [],
   onSelectDate,
 }: CalendarArchiveProps) {
   const router = useRouter();
-  const initialDate = parseIsoDate(selectedDate || TODAY_DATE);
+  const effectiveToday = todayDate || getTodayIsoIST();
+  const maxDateObj = parseIsoDate(
+    uploadedDates[0] && uploadedDates[0] > effectiveToday
+      ? uploadedDates[0]
+      : effectiveToday
+  );
+  const maxYear = maxDateObj.getFullYear();
+  const maxMonth = maxDateObj.getMonth();
+
+  const initialDate = parseIsoDate(selectedDate || effectiveToday);
   const [viewYear, setViewYear] = useState(initialDate.getFullYear());
   const [viewMonth, setViewMonth] = useState(initialDate.getMonth()); // 0-indexed
 
@@ -33,6 +46,10 @@ export function CalendarArchive({
     const firstDay = new Date(viewYear, viewMonth, 1);
     const startWeekday = firstDay.getDay(); // 0 = Sun
     const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+    const maxIso =
+      uploadedDates[0] && uploadedDates[0] > effectiveToday
+        ? uploadedDates[0]
+        : effectiveToday;
 
     const cells: Array<{ day: number | null; iso: string | null; available: boolean }> = [];
     for (let i = 0; i < startWeekday; i++) {
@@ -43,11 +60,11 @@ export function CalendarArchive({
       cells.push({
         day: d,
         iso,
-        available: isDateAvailable(iso),
+        available: isDateAvailable(iso, maxIso, uploadedDates),
       });
     }
     return cells;
-  }, [viewYear, viewMonth]);
+  }, [viewYear, viewMonth, effectiveToday, uploadedDates]);
 
   const handlePrevMonth = () => {
     if (viewMonth === 0) {
@@ -61,8 +78,9 @@ export function CalendarArchive({
   };
 
   const handleNextMonth = () => {
-    // Don't go past Dec 2026
-    if (viewYear === 2026 && viewMonth === 11) return;
+    if (viewYear > maxYear || (viewYear === maxYear && viewMonth >= maxMonth)) {
+      return;
+    }
     if (viewMonth === 11) {
       setViewYear((y) => y + 1);
       setViewMonth(0);
@@ -79,7 +97,7 @@ export function CalendarArchive({
   };
 
   const canGoPrev = !(viewYear === 2026 && viewMonth === 0);
-  const canGoNext = !(viewYear === 2026 && viewMonth === 11);
+  const canGoNext = viewYear < maxYear || (viewYear === maxYear && viewMonth < maxMonth);
 
   return (
     <section
@@ -146,7 +164,7 @@ export function CalendarArchive({
             return <div key={`empty-${idx}`} className="h-11 rounded-lg" />;
           }
 
-          const isToday = cell.iso === TODAY_DATE;
+          const isToday = cell.iso === effectiveToday;
           const isSelected = cell.iso === selectedDate;
 
           return (

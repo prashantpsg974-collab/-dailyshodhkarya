@@ -4,15 +4,21 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { Menu, X, BookOpen, Calendar, Gamepad2, Home, Info } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
-import { NEWSPAPER_INFO, TODAY_DATE, formatMarathiDate } from "@/lib/epaper-data";
+import {
+  NEWSPAPER_INFO,
+  formatMarathiDate,
+  getTodayIsoIST,
+} from "@/lib/epaper-data";
 
 interface SiteHeaderProps {
   onOpenGames?: () => void;
+  activeDate?: string;
 }
 
-export function SiteHeader({ onOpenGames }: SiteHeaderProps) {
+export function SiteHeader({ onOpenGames, activeDate }: SiteHeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const todayFormatted = formatMarathiDate(TODAY_DATE);
+  const displayIso = activeDate || getTodayIsoIST();
+  const todayFormatted = formatMarathiDate(displayIso);
 
   return (
     <header className="sticky top-0 z-40 border-b border-stone-200 bg-white/95 backdrop-blur-md shadow-xs">
@@ -108,7 +114,7 @@ export function SiteHeader({ onOpenGames }: SiteHeaderProps) {
         {/* Action & Mobile Toggle */}
         <div className="flex items-center gap-2">
           <Link
-            href={`/reader?date=${TODAY_DATE}&edition=main&page=1`}
+            href={`/reader?date=${displayIso}&edition=main&page=1`}
             className="inline-flex items-center gap-2 rounded-lg bg-red-700 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-red-800 sm:px-4 sm:text-sm"
           >
             <BookOpen className="h-4 w-4" />
