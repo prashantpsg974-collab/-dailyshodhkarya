@@ -1,5 +1,6 @@
 "use client";
 
+import "@/lib/polyfills";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -136,11 +137,19 @@ export default function EpaperViewer() {
 
   // Track lg breakpoint so we never mount hidden duplicate <Document> thumbnail trees
   useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return;
+    }
     const mq = window.matchMedia("(min-width: 1024px)");
     const update = () => setIsDesktop(mq.matches);
     update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
+    if (typeof mq.addEventListener === "function") {
+      mq.addEventListener("change", update);
+      return () => mq.removeEventListener("change", update);
+    }
+    // Fallback for Safari < 14 and older Chromium
+    mq.addListener(update);
+    return () => mq.removeListener(update);
   }, []);
 
   const [pdfSource, setPdfSource] = useState<string>(SAMPLE_PDF_URL);
@@ -229,9 +238,13 @@ export default function EpaperViewer() {
     };
 
     updateWidth();
-    const observer = new ResizeObserver(updateWidth);
-    observer.observe(el);
-    return () => observer.disconnect();
+    if (typeof ResizeObserver === "function") {
+      const observer = new ResizeObserver(updateWidth);
+      observer.observe(el);
+      return () => observer.disconnect();
+    }
+    window.addEventListener("resize", updateWidth);
+    return () => window.removeEventListener("resize", updateWidth);
   }, [sidebarOpen]);
 
   const updateRoute = useCallback(

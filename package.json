@@ -21,6 +21,7 @@
     "sonner": "^2.0.8"
   },
   "devDependencies": {
+    "@csstools/postcss-cascade-layers": "^6.0.2",
     "@tailwindcss/postcss": "^4.1.13",
     "@types/node": "^22",
     "@types/react": "^19",
@@ -29,5 +30,11 @@
     "eslint-config-next": "^16.1.1",
     "tailwindcss": "^4.1.13",
     "typescript": "^5"
-  }
+  },
+  "browserslist": [
+    "chrome >= 70",
+    "edge >= 79",
+    "firefox >= 78",
+    "safari >= 13"
+  ]
 }

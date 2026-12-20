@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-devanagari-sans), "Nirmala UI", "Mangal", sans-serif;
-  --font-serif: var(--font-devanagari-serif), "Nirmala UI", serif;
+  --font-sans: var(--font-devanagari-sans), "Nirmala UI", "Mangal", "Lohit Devanagari", Arial, sans-serif;
+  --font-serif: var(--font-devanagari-serif), "Nirmala UI", "Mangal", Georgia, serif;
 }
 
 :root {
