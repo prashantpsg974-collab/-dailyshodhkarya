@@ -2,6 +2,7 @@
 
 import React, { Suspense } from "react";
 import dynamic from "next/dynamic";
+import { ReaderErrorBoundary } from "@/components/reader/ReaderErrorBoundary";
 
 function ReaderLoadingSkeleton() {
   return (
@@ -56,8 +57,10 @@ const EpaperViewer = dynamic(
 
 export default function ReaderPage() {
   return (
-    <Suspense fallback={<ReaderLoadingSkeleton />}>
-      <EpaperViewer />
-    </Suspense>
+    <ReaderErrorBoundary>
+      <Suspense fallback={<ReaderLoadingSkeleton />}>
+        <EpaperViewer />
+      </Suspense>
+    </ReaderErrorBoundary>
   );
 }

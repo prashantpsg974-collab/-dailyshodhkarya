@@ -1,4 +1,6 @@
 if(typeof Promise.withResolvers!=="function"){Promise.withResolvers=function(){var r,j;var p=new Promise(function(a,b){r=a;j=b});return{promise:p,resolve:r,reject:j}};}
+if(typeof AbortSignal!=="undefined"&&typeof AbortSignal.any!=="function"){AbortSignal.any=function(s){var c=new AbortController();for(var i=0;i<s.length;i++){if(s[i]&&s[i].aborted){c.abort(s[i].reason);return c.signal;}}s.forEach(function(sig){if(sig){sig.addEventListener("abort",function(){c.abort(sig.reason);},{once:true});}});return c.signal;};}
+try{if(typeof OffscreenCanvas!=="undefined"){var tc=new OffscreenCanvas(1,1);if(!tc.getContext("2d")){self.OffscreenCanvas=undefined;}}}catch(e){if(typeof self!=="undefined"){self.OffscreenCanvas=undefined;}}
 if(typeof Object.hasOwn!=="function"){Object.hasOwn=function(o,k){return Object.prototype.hasOwnProperty.call(Object(o),k);};}
 if(typeof String.prototype.replaceAll!=="function"){String.prototype.replaceAll=function(s,r){return s instanceof RegExp?this.replace(s,r):this.split(String(s)).join(String(r));};}
 if(typeof Array.prototype.at!=="function"){Array.prototype.at=function(i){var n=this.length>>>0,t=Math.trunc(i)||0,k=t>=0?t:n+t;return k>=0&&k<n?this[k]:void 0};}

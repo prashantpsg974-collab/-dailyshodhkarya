@@ -1,6 +1,6 @@
 // Browser compatibility polyfills for Windows 7 (Chrome <=109, Edge <=109, Firefox <=115) and older browsers
 
-if (typeof globalThis === "undefined") {
+if (typeof globalThis === "undefined" && typeof window !== "undefined") {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (window as any).globalThis = window;
 }
@@ -16,6 +16,107 @@ if (typeof Promise.withResolvers !== "function") {
     });
     return { promise, resolve, reject };
   };
+}
+
+// AbortSignal.any (Chrome 116+, Firefox 124+, Safari 17.4+)
+if (typeof AbortSignal !== "undefined" && typeof AbortSignal.any !== "function") {
+  AbortSignal.any = function any(signals: AbortSignal[]): AbortSignal {
+    const controller = new AbortController();
+
+    const onAbort = (event: Event) => {
+      const target = event.target as AbortSignal | null;
+      controller.abort(target ? target.reason : undefined);
+      cleanup();
+    };
+
+    const cleanup = () => {
+      for (const sig of signals) {
+        sig?.removeEventListener("abort", onAbort);
+      }
+    };
+
+    for (const sig of signals) {
+      if (!sig) continue;
+      if (sig.aborted) {
+        controller.abort(sig.reason);
+        return controller.signal;
+      }
+      sig.addEventListener("abort", onAbort, { once: true });
+    }
+
+    return controller.signal;
+  };
+}
+
+// Guard partial/broken OffscreenCanvas on older Chromium/Firefox builds so pdfjs falls back to HTMLCanvasElement
+try {
+  if (typeof OffscreenCanvas !== "undefined") {
+    const testCanvas = new OffscreenCanvas(1, 1);
+    const ctx = testCanvas.getContext("2d");
+    if (!ctx) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (globalThis as any).OffscreenCanvas = undefined;
+    }
+  }
+} catch {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  (globalThis as any).OffscreenCanvas = undefined;
+}
+
+// Minimal 2D DOMMatrix fallback for very old desktop browsers missing DOMMatrix
+if (typeof globalThis !== "undefined" && typeof globalThis.DOMMatrix === "undefined") {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const Win = globalThis as any;
+  if (typeof Win.WebKitCSSMatrix === "function") {
+    Win.DOMMatrix = Win.WebKitCSSMatrix;
+  } else {
+    class FallbackDOMMatrix {
+      a = 1;
+      b = 0;
+      c = 0;
+      d = 1;
+      e = 0;
+      f = 0;
+      is2D = true;
+
+      constructor(init?: number[] | string) {
+        if (Array.isArray(init) && init.length >= 6) {
+          [this.a, this.b, this.c, this.d, this.e, this.f] = init;
+        }
+      }
+
+      multiply(other: FallbackDOMMatrix) {
+        return new FallbackDOMMatrix([
+          this.a * other.a + this.c * other.b,
+          this.b * other.a + this.d * other.b,
+          this.a * other.c + this.c * other.d,
+          this.b * other.c + this.d * other.d,
+          this.a * other.e + this.c * other.f + this.e,
+          this.b * other.e + this.d * other.f + this.f,
+        ]);
+      }
+
+      translate(tx = 0, ty = 0) {
+        return this.multiply(new FallbackDOMMatrix([1, 0, 0, 1, tx, ty]));
+      }
+
+      scale(sx = 1, sy = sx) {
+        return this.multiply(new FallbackDOMMatrix([sx, 0, 0, sy, 0, 0]));
+      }
+
+      transformPoint(point?: { x?: number; y?: number; z?: number; w?: number }) {
+        const x = point?.x ?? 0;
+        const y = point?.y ?? 0;
+        return {
+          x: this.a * x + this.c * y + this.e,
+          y: this.b * x + this.d * y + this.f,
+          z: point?.z ?? 0,
+          w: point?.w ?? 1,
+        };
+      }
+    }
+    Win.DOMMatrix = FallbackDOMMatrix;
+  }
 }
 
 // Object.hasOwn (Chrome 93+, Firefox 92+)

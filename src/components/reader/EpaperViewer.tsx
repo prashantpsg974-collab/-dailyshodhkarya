@@ -21,13 +21,17 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
+  ExternalLink,
+  FileText,
   FileUp,
   Flame,
   Home,
+  Image as ImageIcon,
   PanelRightClose,
   PanelRightOpen,
   RotateCcw,
   Share2,
+  Type,
   X,
   ZoomIn,
   ZoomOut,
@@ -47,6 +51,7 @@ import {
   isSupabaseConfigured,
 } from "@/lib/supabase/config";
 import { AdSlot } from "@/components/AdSlot";
+import { ReaderErrorBoundary } from "@/components/reader/ReaderErrorBoundary";
 
 // Configure PDF.js v11 worker from local public copy (exact match for installed pdfjs-dist)
 pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
@@ -162,11 +167,45 @@ export default function EpaperViewer() {
   const [activeTab, setActiveTab] = useState<"pages" | "mostRead">("pages");
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState<boolean>(false);
   const [selectedStory, setSelectedStory] = useState<HeadlineSnippet | null>(null);
+  const [enableTextLayer, setEnableTextLayer] = useState<boolean>(false);
+  const [showThumbnails, setShowThumbnails] = useState<boolean>(false);
+  const [simpleMode, setSimpleMode] = useState<boolean>(false);
 
   const canvasContainerRef = useRef<HTMLDivElement | null>(null);
   const transformRef = useRef<ReactZoomPanPinchRef | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const activeCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const [pageWidth, setPageWidth] = useState<number>(760);
+
+  // Memoize PDF.js cMap and standardFontData options for Devanagari/Marathi fonts
+  const documentOptions = useMemo(
+    () => ({
+      cMapUrl: "/cmaps/",
+      cMapPacked: true,
+      standardFontDataUrl: "/standard_fonts/",
+    }),
+    []
+  );
+
+  // Clamp canvas DPR to prevent memory spikes on high-DPI or low-RAM Windows 7 devices
+  const clampedDpr = useMemo(() => {
+    if (typeof window === "undefined") return 1;
+    const raw = window.devicePixelRatio || 1;
+    const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+    if (mem && mem <= 4) return Math.min(raw, 1.25);
+    return Math.min(raw, 1.5);
+  }, []);
+
+  // Explicitly release previous page canvas GPU/bitmap memory on page change
+  useEffect(() => {
+    const prevCanvas = activeCanvasRef.current;
+    return () => {
+      if (prevCanvas) {
+        prevCanvas.width = 0;
+        prevCanvas.height = 0;
+      }
+    };
+  }, [clampedPage, pdfSource, simpleMode]);
 
   const activeDate = remoteEdition?.publish_date && !hasExplicitDate
     ? remoteEdition.publish_date
@@ -345,70 +384,126 @@ export default function EpaperViewer() {
   const isZoomed = zoomScale > 1.02;
 
   const renderPagesThumbnails = () => (
-    <Document
-      file={pdfSource}
-      loading={
-        <div className="grid grid-cols-2 gap-3">
-          {pageNumbers.map((n) => (
-            <div
-              key={n}
-              className="aspect-[2/3] animate-pulse rounded-xl bg-stone-200"
-            />
-          ))}
-        </div>
-      }
-      error={
-        <p className="py-6 text-center text-xs font-semibold text-stone-500">
-          थंबनेल्स लोड करण्यात अडचण आली.
-        </p>
-      }
-    >
-      <div className="grid grid-cols-2 gap-3">
-        {pageNumbers.map((pageNum) => {
-          const isActive = pageNum === clampedPage;
-          const meta = edition.pages[pageNum - 1];
-          return (
-            <button
-              key={pageNum}
-              type="button"
-              onClick={() => goToPage(pageNum)}
-              className={`group overflow-hidden rounded-xl border text-left transition cursor-pointer ${
-                isActive
-                  ? "border-red-600 bg-red-50/40 ring-2 ring-red-200"
-                  : "border-stone-200 bg-stone-50/60 hover:border-red-300"
-              }`}
-            >
-              <div className="relative flex aspect-[2/3] w-full items-center justify-center overflow-hidden bg-[#fbf8f3]">
-                <Page
-                  pageNumber={pageNum}
-                  width={120}
-                  devicePixelRatio={1}
-                  renderTextLayer={false}
-                  renderAnnotationLayer={false}
-                  loading={
-                    <div className="h-full w-full animate-pulse bg-stone-100" />
-                  }
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-2 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2">
+        <span className="text-[11px] font-semibold text-stone-600">
+          {showThumbnails ? "थंबनेल प्रीव्ह्यू चालू" : "लो-मेमरी यादी (जलद व हलकी)"}
+        </span>
+        <button
+          type="button"
+          onClick={() => setShowThumbnails((prev) => !prev)}
+          className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-700 transition hover:border-red-400 hover:text-red-700 cursor-pointer"
+        >
+          <ImageIcon className="h-3.5 w-3.5" />
+          <span>{showThumbnails ? "थंबनेल्स लपवा" : "थंबनेल्स लोड करा"}</span>
+        </button>
+      </div>
+
+      {showThumbnails ? (
+        <Document
+          file={pdfSource}
+          options={documentOptions}
+          loading={
+            <div className="grid grid-cols-2 gap-3">
+              {pageNumbers.map((n) => (
+                <div
+                  key={n}
+                  className="aspect-[2/3] animate-pulse rounded-xl bg-stone-200"
                 />
-                <span
-                  className={`absolute left-1.5 top-1.5 rounded-md px-2 py-0.5 text-[11px] font-extrabold ${
+              ))}
+            </div>
+          }
+          error={
+            <p className="py-6 text-center text-xs font-semibold text-stone-500">
+              थंबनेल्स लोड करण्यात अडचण आली.
+            </p>
+          }
+        >
+          <div className="grid grid-cols-2 gap-3">
+            {pageNumbers.map((pageNum) => {
+              const isActive = pageNum === clampedPage;
+              const meta = edition.pages[pageNum - 1];
+              return (
+                <button
+                  key={pageNum}
+                  type="button"
+                  onClick={() => goToPage(pageNum)}
+                  className={`group overflow-hidden rounded-xl border text-left transition cursor-pointer ${
                     isActive
-                      ? "bg-red-700 text-white"
-                      : "bg-stone-900/85 text-white"
+                      ? "border-red-600 bg-red-50/40 ring-2 ring-red-200"
+                      : "border-stone-200 bg-stone-50/60 hover:border-red-300"
                   }`}
                 >
-                  P{pageNum}
-                </span>
-              </div>
-              <div className="p-2">
-                <p className="truncate text-xs font-bold text-stone-900">
-                  {meta ? meta.title : `पान ${toMarathiDigits(pageNum)}`}
+                  <div className="relative flex aspect-[2/3] w-full items-center justify-center overflow-hidden bg-[#fbf8f3]">
+                    <Page
+                      pageNumber={pageNum}
+                      width={108}
+                      devicePixelRatio={1}
+                      renderTextLayer={false}
+                      renderAnnotationLayer={false}
+                      loading={
+                        <div className="h-full w-full animate-pulse bg-stone-100" />
+                      }
+                    />
+                    <span
+                      className={`absolute left-1.5 top-1.5 rounded-md px-2 py-0.5 text-[11px] font-extrabold ${
+                        isActive
+                          ? "bg-red-700 text-white"
+                          : "bg-stone-900/85 text-white"
+                      }`}
+                    >
+                      P{pageNum}
+                    </span>
+                  </div>
+                  <div className="p-2">
+                    <p className="truncate text-xs font-bold text-stone-900">
+                      {meta ? meta.title : `पान ${toMarathiDigits(pageNum)}`}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </Document>
+      ) : (
+        <div className="grid grid-cols-2 gap-2.5">
+          {pageNumbers.map((pageNum) => {
+            const isActive = pageNum === clampedPage;
+            const meta = edition.pages[pageNum - 1];
+            return (
+              <button
+                key={pageNum}
+                type="button"
+                onClick={() => goToPage(pageNum)}
+                className={`flex flex-col justify-between rounded-xl border p-3 text-left transition cursor-pointer ${
+                  isActive
+                    ? "border-red-600 bg-red-50/70 ring-2 ring-red-200"
+                    : "border-stone-200 bg-stone-50/70 hover:border-red-300 hover:bg-white"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={`rounded-md px-2 py-0.5 text-[11px] font-extrabold ${
+                      isActive
+                        ? "bg-red-700 text-white"
+                        : "bg-stone-900 text-white"
+                    }`}
+                  >
+                    P{pageNum}
+                  </span>
+                  <span className="text-[11px] font-semibold text-stone-500">
+                    पान {toMarathiDigits(pageNum)}
+                  </span>
+                </div>
+                <p className="mt-2 text-xs font-bold leading-snug text-stone-900">
+                  {meta ? meta.title : `दैनिक शोध कार्य • पान ${toMarathiDigits(pageNum)}`}
                 </p>
-              </div>
-            </button>
-          );
-        })}
-      </div>
-    </Document>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 
   const renderMostReadList = () => (
@@ -618,6 +713,36 @@ export default function EpaperViewer() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  onClick={() => setSimpleMode((prev) => !prev)}
+                  className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                    simpleMode
+                      ? "border-emerald-600 bg-emerald-600 text-white"
+                      : "border-stone-300 bg-white text-stone-700 hover:border-red-400 hover:text-red-700"
+                  }`}
+                  title="कमी रॅम व जुन्या Windows 7 पीसीसाठी साधा PDF मोड"
+                >
+                  <FileText className="h-3.5 w-3.5" />
+                  <span>{simpleMode ? "प्रगत रीडर चालू करा" : "साधा / लो-मेमरी मोड"}</span>
+                </button>
+
+                {!simpleMode && (
+                  <button
+                    type="button"
+                    onClick={() => setEnableTextLayer((prev) => !prev)}
+                    className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                      enableTextLayer
+                        ? "border-stone-900 bg-stone-900 text-white"
+                        : "border-stone-300 bg-white text-stone-700 hover:border-red-400 hover:text-red-700"
+                    }`}
+                    title="मजकूर निवड (Text Layer) चालू/बंद करा"
+                  >
+                    <Type className="h-3.5 w-3.5" />
+                    <span>{enableTextLayer ? "टेक्स्ट लेयर: चालू" : "टेक्स्ट लेयर: बंद"}</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
                   onClick={() => fileInputRef.current?.click()}
                   className="inline-flex items-center gap-1 rounded-md border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-700 transition hover:border-red-400 hover:text-red-700 cursor-pointer"
                 >
@@ -737,7 +862,50 @@ export default function EpaperViewer() {
                 <ChevronRight className="h-5 w-5" />
               </button>
 
-              {/* Zoom / Pan Canvas Wrapper */}
+              {/* Zoom / Pan Canvas Wrapper OR Simple Low-Memory Fallback */}
+              {simpleMode ? (
+                <div className="space-y-3 rounded-xl border border-stone-300 bg-white p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
+                    <span className="font-bold">
+                      साधा / लो-मेमरी मोड सुरू आहे (Windows 7 व कमी रॅमसाठी अनुकूल)
+                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <a
+                        href={pdfSource}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-md bg-white px-2.5 py-1 text-[11px] font-bold text-stone-800 ring-1 ring-stone-300 hover:bg-stone-50"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                        <span>थेट PDF उघडा</span>
+                      </a>
+                      <a
+                        href={pdfSource}
+                        download={customFileName ?? `Dainik-Shodhkarya-${edition.date}.pdf`}
+                        className="inline-flex items-center gap-1 rounded-md bg-stone-900 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-red-700"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        <span>डाउनलोड</span>
+                      </a>
+                    </div>
+                  </div>
+                  <object
+                    data={`${pdfSource}#page=${clampedPage}`}
+                    type="application/pdf"
+                    className="h-[75vh] w-full rounded-lg border border-stone-200 bg-stone-100"
+                  >
+                    <iframe
+                      src={`${pdfSource}#page=${clampedPage}`}
+                      title={`${edition.displayDate} PDF`}
+                      className="h-[75vh] w-full rounded-lg border-0"
+                    />
+                  </object>
+                </div>
+              ) : (
+              <ReaderErrorBoundary
+                pdfUrl={pdfSource}
+                onEnableSimpleMode={() => setSimpleMode(true)}
+              >
               <div
                 className={`relative flex min-h-[460px] items-center justify-center overflow-hidden rounded-xl border border-stone-300 bg-[#d8d0c2] ${
                   isZoomed ? "cursor-grab active:cursor-grabbing" : "touch-pan-y"
@@ -752,21 +920,49 @@ export default function EpaperViewer() {
                       PDF फाइल लोड होऊ शकली नाही
                     </h2>
                     <p className="mt-1.5 text-xs leading-relaxed text-stone-600">
-                      {pdfLoadError} — आपण खालील बटणावरून आपली स्थानिक PDF फाइल निवडून ती रीडरमध्ये तपासून पाहू शकता.
+                      {pdfLoadError} — जुन्या ब्राउझरवर पाहण्यासाठी साधा मोड वापरा किंवा थेट PDF उघडा/डाउनलोड करा.
                     </p>
                     <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                       <button
                         type="button"
+                        onClick={() => {
+                          setPdfLoadError(null);
+                          setSimpleMode(true);
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800 cursor-pointer"
+                      >
+                        <FileText className="h-4 w-4" />
+                        <span>साधा मोड (Simple Mode)</span>
+                      </button>
+                      <a
+                        href={pdfSource}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-stone-900 px-4 py-2 text-xs font-bold text-white hover:bg-stone-800"
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                        <span>थेट PDF उघडा</span>
+                      </a>
+                      <a
+                        href={pdfSource}
+                        download={customFileName ?? `Dainik-Shodhkarya-${edition.date}.pdf`}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-4 py-2 text-xs font-bold text-stone-800 hover:bg-stone-50"
+                      >
+                        <Download className="h-4 w-4" />
+                        <span>डाउनलोड</span>
+                      </a>
+                      <button
+                        type="button"
                         onClick={() => fileInputRef.current?.click()}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-red-700 px-4 py-2 text-xs font-bold text-white hover:bg-red-800 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-xs font-bold text-stone-700 hover:bg-stone-100 cursor-pointer"
                       >
                         <FileUp className="h-4 w-4" />
-                        <span>स्थानिक PDF अपलोड करा</span>
+                        <span>स्थानिक PDF</span>
                       </button>
                       <button
                         type="button"
                         onClick={handleResetToSamplePdf}
-                        className="rounded-xl border border-stone-300 bg-stone-50 px-4 py-2 text-xs font-bold text-stone-700 hover:bg-stone-100 cursor-pointer"
+                        className="rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-xs font-bold text-stone-700 hover:bg-stone-100 cursor-pointer"
                       >
                         पुन्हा प्रयत्न करा
                       </button>
@@ -788,13 +984,19 @@ export default function EpaperViewer() {
                     <div className="py-2 sm:py-4">
                       <Document
                         file={pdfSource}
+                        options={documentOptions}
                         onLoadSuccess={({ numPages: loadedPages }) => {
                           setPdfLoadError(null);
                           setNumPages(loadedPages);
                         }}
                         onLoadError={(err) => {
                           setPdfLoadError(
-                            err?.message || "नमुना PDF लोड करताना त्रुटी आली."
+                            err?.message || "PDF लोड करताना त्रुटी आली."
+                          );
+                        }}
+                        onSourceError={(err) => {
+                          setPdfLoadError(
+                            err?.message || "PDF स्रोत लोड होऊ शकला नाही."
                           );
                         }}
                         loading={
@@ -833,10 +1035,20 @@ export default function EpaperViewer() {
                           </div>
 
                           <Page
+                            key={`page-${clampedPage}`}
                             pageNumber={clampedPage}
                             width={pageWidth}
-                            renderTextLayer
-                            renderAnnotationLayer
+                            devicePixelRatio={clampedDpr}
+                            canvasRef={(canvas) => {
+                              activeCanvasRef.current = canvas;
+                            }}
+                            renderTextLayer={enableTextLayer}
+                            renderAnnotationLayer={enableTextLayer}
+                            onRenderError={(err) => {
+                              setPdfLoadError(
+                                err?.message || "पान रेंडर करताना त्रुटी आली."
+                              );
+                            }}
                             loading={
                               <div
                                 style={{ width: pageWidth }}
@@ -852,6 +1064,8 @@ export default function EpaperViewer() {
                   </TransformComponent>
                 )}
               </div>
+              </ReaderErrorBoundary>
+              )}
 
               {/* Bottom Status Row */}
               <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] font-semibold text-stone-600">

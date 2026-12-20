@@ -14,6 +14,49 @@ const nextConfig: NextConfig = {
     "@supabase/ssr",
     "@supabase/supabase-js",
   ],
+  turbopack: {
+    resolveAlias: {
+      // Use Mozilla's legacy build to match public/pdf.worker.min.mjs on Windows 7 / older browsers
+      "pdfjs-dist": "pdfjs-dist/legacy/build/pdf.mjs",
+    },
+  },
+  async headers() {
+    // Ensure .mjs worker & static PDF font/cmap assets are served with valid MIME types
+    // without adding restrictive COOP/COEP/CSP headers that could block workers or Supabase PDFs.
+    return [
+      {
+        source: "/pdf.worker.min.mjs",
+        headers: [
+          {
+            key: "Content-Type",
+            value: "text/javascript; charset=utf-8",
+          },
+          {
+            key: "Cache-Control",
+            value: "public, max-age=86400, stale-while-revalidate=604800",
+          },
+        ],
+      },
+      {
+        source: "/cmaps/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
+        source: "/standard_fonts/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;
