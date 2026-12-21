@@ -450,7 +450,7 @@ export default function EpaperViewer() {
   };
 
   const handleCropRegion = useCallback(
-    (
+    async (
       xPct: number,
       yPct: number,
       wPct: number,
@@ -464,27 +464,34 @@ export default function EpaperViewer() {
         return;
       }
 
-      const dataUrl = cropPdfCanvasToPng({
-        canvas,
-        xPct,
-        yPct,
-        wPct,
-        hPct,
-        brandingText: `${NEWSPAPER_INFO.name} | ${activeDate}`,
-      });
+      try {
+        const dataUrl = await cropPdfCanvasToPng({
+          canvas,
+          xPct,
+          yPct,
+          wPct,
+          hPct,
+          dateStr: activeDate,
+          pageNumber: clampedPage,
+          logoUrl: NEWSPAPER_INFO.logoUrl,
+          websiteUrl: "www.dailyshodhkarya.com",
+        });
 
-      if (!dataUrl) {
+        if (!dataUrl) {
+          toast.error("कात्रण तयार करताना त्रुटी आली.");
+          return;
+        }
+
+        setClipModalState({
+          imageDataUrl: dataUrl,
+          title,
+          fromCropMode,
+        });
+      } catch {
         toast.error("कात्रण तयार करताना त्रुटी आली.");
-        return;
       }
-
-      setClipModalState({
-        imageDataUrl: dataUrl,
-        title,
-        fromCropMode,
-      });
     },
-    [activeDate]
+    [activeDate, clampedPage]
   );
 
   const getCropPointerPct = (clientX: number, clientY: number) => {

@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { toast } from "sonner";
-import { Download, Scissors, Share2, X } from "lucide-react";
+import { Check, Copy, Download, Scissors, Share2, X } from "lucide-react";
 import { NEWSPAPER_INFO, toMarathiDigits } from "@/lib/epaper-data";
 
 interface ArticleClipModalProps {
@@ -25,6 +25,8 @@ export function ArticleClipModal({
   onCropAgain,
 }: ArticleClipModalProps) {
   const [isSharing, setIsSharing] = useState(false);
+  const [isCopying, setIsCopying] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   if (!isOpen || !imageDataUrl) {
     return null;
@@ -44,6 +46,37 @@ export function ArticleClipModal({
     link.click();
     document.body.removeChild(link);
     toast.success("बातमीचे कात्रण (PNG) डाउनलोड झाले!");
+  };
+
+  const handleCopyImage = async () => {
+    if (isCopying) return;
+    setIsCopying(true);
+    try {
+      if (
+        typeof navigator === "undefined" ||
+        !navigator.clipboard ||
+        typeof navigator.clipboard.write !== "function" ||
+        typeof ClipboardItem === "undefined"
+      ) {
+        toast.error(
+          "या ब्राउझरवर थेट इमेज कॉपी सपोर्ट उपलब्ध नाही. कृपया डाउनलोड किंवा शेअर वापरा."
+        );
+        return;
+      }
+
+      const res = await fetch(imageDataUrl);
+      const blob = await res.blob();
+      await navigator.clipboard.write([
+        new ClipboardItem({ [blob.type || "image/png"]: blob }),
+      ]);
+      setCopied(true);
+      toast.success("कात्रण इमेज क्लिपबोर्डवर कॉपी झाली!");
+      window.setTimeout(() => setCopied(false), 2500);
+    } catch {
+      toast.error("इमेज कॉपी करता आली नाही. कृपया Download Clip वापरा.");
+    } finally {
+      setIsCopying(false);
+    }
   };
 
   const handleShare = async () => {
@@ -143,6 +176,20 @@ export function ArticleClipModal({
             >
               <Download className="h-4 w-4" />
               <span>Download Clip (PNG)</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleCopyImage}
+              disabled={isCopying}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs font-bold text-stone-800 transition hover:bg-stone-100 disabled:opacity-60 cursor-pointer"
+            >
+              {copied ? (
+                <Check className="h-4 w-4 text-emerald-600" />
+              ) : (
+                <Copy className="h-4 w-4" />
+              )}
+              <span>{copied ? "कॉपी झाले!" : "Copy Image"}</span>
             </button>
 
             <button
