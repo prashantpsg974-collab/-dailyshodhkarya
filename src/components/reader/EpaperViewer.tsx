@@ -22,7 +22,6 @@ import {
   ChevronRight,
   Download,
   ExternalLink,
-  FileText,
   FileUp,
   Flame,
   Home,
@@ -177,7 +176,6 @@ export default function EpaperViewer() {
   const [selectedStory, setSelectedStory] = useState<HeadlineSnippet | null>(null);
   const [enableTextLayer, setEnableTextLayer] = useState<boolean>(false);
   const [showThumbnails, setShowThumbnails] = useState<boolean>(false);
-  const [simpleMode, setSimpleMode] = useState<boolean>(false);
 
   const [articlesState, setArticlesState] = useState<{
     editionId: string;
@@ -233,7 +231,7 @@ export default function EpaperViewer() {
         prevCanvas.height = 0;
       }
     };
-  }, [clampedPage, pdfSource, simpleMode]);
+  }, [clampedPage, pdfSource]);
 
   const activeDate = remoteEdition?.publish_date && !hasExplicitDate
     ? remoteEdition.publish_date
@@ -864,27 +862,25 @@ export default function EpaperViewer() {
                 onResetState={() => setZoomScale(1)}
               />
 
-              {!simpleMode && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCropMode((prev) => !prev);
-                    setCropDragRect(null);
-                  }}
-                  title="बातमीचे कात्रण घ्या (Crop News)"
-                  aria-label="बातमीचे कात्रण घ्या"
-                  className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-bold transition cursor-pointer ${
-                    cropMode
-                      ? "border-red-700 bg-red-700 text-white shadow-xs"
-                      : "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
-                  }`}
-                >
-                  <Scissors className="h-4 w-4" />
-                  <span className="hidden md:inline">
-                    {cropMode ? "कात्रण चालू" : "कात्रण घ्या"}
-                  </span>
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setCropMode((prev) => !prev);
+                  setCropDragRect(null);
+                }}
+                title="बातमीचे कात्रण घ्या (Crop News)"
+                aria-label="बातमीचे कात्रण घ्या"
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-bold transition cursor-pointer ${
+                  cropMode
+                    ? "border-red-700 bg-red-700 text-white shadow-xs"
+                    : "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
+                }`}
+              >
+                <Scissors className="h-4 w-4" />
+                <span className="hidden md:inline">
+                  {cropMode ? "कात्रण चालू" : "कात्रण घ्या"}
+                </span>
+              </button>
 
               <button
                 type="button"
@@ -938,33 +934,17 @@ export default function EpaperViewer() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setSimpleMode((prev) => !prev)}
+                  onClick={() => setEnableTextLayer((prev) => !prev)}
                   className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
-                    simpleMode
-                      ? "border-emerald-600 bg-emerald-600 text-white"
+                    enableTextLayer
+                      ? "border-stone-900 bg-stone-900 text-white"
                       : "border-stone-300 bg-white text-stone-700 hover:border-red-400 hover:text-red-700"
                   }`}
-                  title="कमी रॅम व जुन्या Windows 7 पीसीसाठी साधा PDF मोड"
+                  title="मजकूर निवड (Text Layer) चालू/बंद करा"
                 >
-                  <FileText className="h-3.5 w-3.5" />
-                  <span>{simpleMode ? "प्रगत रीडर चालू करा" : "साधा / लो-मेमरी मोड"}</span>
+                  <Type className="h-3.5 w-3.5" />
+                  <span>{enableTextLayer ? "टेक्स्ट लेयर: चालू" : "टेक्स्ट लेयर: बंद"}</span>
                 </button>
-
-                {!simpleMode && (
-                  <button
-                    type="button"
-                    onClick={() => setEnableTextLayer((prev) => !prev)}
-                    className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
-                      enableTextLayer
-                        ? "border-stone-900 bg-stone-900 text-white"
-                        : "border-stone-300 bg-white text-stone-700 hover:border-red-400 hover:text-red-700"
-                    }`}
-                    title="मजकूर निवड (Text Layer) चालू/बंद करा"
-                  >
-                    <Type className="h-3.5 w-3.5" />
-                    <span>{enableTextLayer ? "टेक्स्ट लेयर: चालू" : "टेक्स्ट लेयर: बंद"}</span>
-                  </button>
-                )}
 
                 <button
                   type="button"
@@ -1093,7 +1073,7 @@ export default function EpaperViewer() {
               </div>
 
               {/* Crop Mode Hint Strip */}
-              {cropMode && !simpleMode && (
+              {cropMode && (
                 <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-900">
                   <span className="inline-flex items-center gap-1.5">
                     <Scissors className="h-4 w-4 text-red-700" />
@@ -1138,50 +1118,8 @@ export default function EpaperViewer() {
                 <ChevronRight className="h-5 w-5" />
               </button>
 
-              {/* Zoom / Pan Canvas Wrapper OR Simple Low-Memory Fallback */}
-              {simpleMode ? (
-                <div className="space-y-3 rounded-xl border border-stone-300 bg-white p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
-                    <span className="font-bold">
-                      साधा / लो-मेमरी मोड सुरू आहे (Windows 7 व कमी रॅमसाठी अनुकूल)
-                    </span>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <a
-                        href={pdfSource}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded-md bg-white px-2.5 py-1 text-[11px] font-bold text-stone-800 ring-1 ring-stone-300 hover:bg-stone-50"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                        <span>थेट PDF उघडा</span>
-                      </a>
-                      <a
-                        href={pdfSource}
-                        download={customFileName ?? `Dainik-Shodhkarya-${edition.date}.pdf`}
-                        className="inline-flex items-center gap-1 rounded-md bg-stone-900 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-red-700"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        <span>डाउनलोड</span>
-                      </a>
-                    </div>
-                  </div>
-                  <object
-                    data={`${pdfSource}#page=${clampedPage}`}
-                    type="application/pdf"
-                    className="h-[75vh] w-full rounded-lg border border-stone-200 bg-stone-100"
-                  >
-                    <iframe
-                      src={`${pdfSource}#page=${clampedPage}`}
-                      title={`${edition.displayDate} PDF`}
-                      className="h-[75vh] w-full rounded-lg border-0"
-                    />
-                  </object>
-                </div>
-              ) : (
-              <ReaderErrorBoundary
-                pdfUrl={pdfSource}
-                onEnableSimpleMode={() => setSimpleMode(true)}
-              >
+              {/* Zoom / Pan Canvas Wrapper */}
+              <ReaderErrorBoundary pdfUrl={pdfSource}>
               <div
                 className={`relative flex min-h-[460px] items-center justify-center overflow-hidden rounded-xl border border-stone-300 bg-[#d8d0c2] ${
                   isZoomed ? "cursor-grab active:cursor-grabbing" : "touch-pan-y"
@@ -1196,20 +1134,9 @@ export default function EpaperViewer() {
                       PDF फाइल लोड होऊ शकली नाही
                     </h2>
                     <p className="mt-1.5 text-xs leading-relaxed text-stone-600">
-                      {pdfLoadError} — जुन्या ब्राउझरवर पाहण्यासाठी साधा मोड वापरा किंवा थेट PDF उघडा/डाउनलोड करा.
+                      {pdfLoadError} — थेट PDF उघडा किंवा डाउनलोड करा.
                     </p>
                     <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPdfLoadError(null);
-                          setSimpleMode(true);
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800 cursor-pointer"
-                      >
-                        <FileText className="h-4 w-4" />
-                        <span>साधा मोड (Simple Mode)</span>
-                      </button>
                       <a
                         href={pdfSource}
                         target="_blank"
@@ -1404,7 +1331,6 @@ export default function EpaperViewer() {
                 )}
               </div>
               </ReaderErrorBoundary>
-              )}
 
               {/* Bottom Status Row */}
               <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] font-semibold text-stone-600">
