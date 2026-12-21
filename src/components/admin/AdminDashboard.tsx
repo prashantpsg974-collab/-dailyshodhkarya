@@ -14,6 +14,8 @@ import {
   Home,
   Loader2,
   LogOut,
+  Newspaper,
+  PlusCircle,
   Trash2,
   UploadCloud,
   X,
@@ -24,6 +26,8 @@ import {
   EDITION_ADMIN_COLUMNS,
   EPAPERS_BUCKET,
   EditionRecord,
+  NEWS_BRIEF_COLUMNS,
+  NewsBriefRecord,
   extractStoragePathFromUrl,
 } from "@/lib/supabase/config";
 import {
@@ -36,6 +40,7 @@ interface AdminDashboardProps {
   userEmail: string;
   initialEditions: EditionRecord[];
   initialHasMore?: boolean;
+  initialBriefs?: NewsBriefRecord[];
 }
 
 function getLocalTodayIso(): string {
@@ -64,6 +69,7 @@ export function AdminDashboard({
   userEmail,
   initialEditions,
   initialHasMore = false,
+  initialBriefs = [],
 }: AdminDashboardProps) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -71,6 +77,14 @@ export function AdminDashboard({
   const [editions, setEditions] = useState<EditionRecord[]>(initialEditions);
   const [hasMore, setHasMore] = useState<boolean>(initialHasMore);
   const [isLoadingMore, setIsLoadingMore] = useState<boolean>(false);
+
+  const [briefs, setBriefs] = useState<NewsBriefRecord[]>(initialBriefs);
+  const [briefTitle, setBriefTitle] = useState<string>("");
+  const [briefSummary, setBriefSummary] = useState<string>("");
+  const [briefSourceName, setBriefSourceName] = useState<string>("दैनिक शोध कार्य");
+  const [briefSourceUrl, setBriefSourceUrl] = useState<string>("");
+  const [isSavingBrief, setIsSavingBrief] = useState<boolean>(false);
+  const [deletingBriefId, setDeletingBriefId] = useState<string | null>(null);
   const [publishDate, setPublishDate] = useState<string>(getLocalTodayIso);
   const [title, setTitle] = useState<string>("Main Edition");
   const [summary, setSummary] = useState<string>("");
@@ -292,6 +306,70 @@ export function AdminDashboard({
       toast.error(msg);
     } finally {
       setIsDeleting(false);
+    }
+  };
+
+  const handleAddBrief = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!briefTitle.trim()) {
+      toast.error("कृपया बातमीचा मथळा लिहा.");
+      return;
+    }
+
+    setIsSavingBrief(true);
+    try {
+      const supabase = createClient();
+      const payload = {
+        title: briefTitle.trim(),
+        summary: briefSummary.trim() || null,
+        source_name: briefSourceName.trim() || "दैनिक शोध कार्य",
+        source_url: briefSourceUrl.trim() || null,
+        published_at: new Date().toISOString(),
+      };
+
+      const { data, error } = await supabase
+        .from("news_briefs")
+        .insert(payload)
+        .select(NEWS_BRIEF_COLUMNS)
+        .single();
+
+      if (error) throw new Error(error.message);
+
+      if (data) {
+        setBriefs((prev) => [data as NewsBriefRecord, ...prev]);
+      }
+      setBriefTitle("");
+      setBriefSummary("");
+      setBriefSourceUrl("");
+      toast.success("ठळक बातमी जोडली आहे!");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "बातमी जोडताना त्रुटी आली."
+      );
+    } finally {
+      setIsSavingBrief(false);
+    }
+  };
+
+  const handleDeleteBrief = async (id: string) => {
+    setDeletingBriefId(id);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase
+        .from("news_briefs")
+        .delete()
+        .eq("id", id);
+
+      if (error) throw new Error(error.message);
+
+      setBriefs((prev) => prev.filter((item) => item.id !== id));
+      toast.success("बातमी हटवली आहे.");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "बातमी हटवताना त्रुटी आली."
+      );
+    } finally {
+      setDeletingBriefId(null);
     }
   };
 
@@ -540,6 +618,169 @@ export function AdminDashboard({
               </button>
             </div>
           </form>
+        </section>
+
+        {/* OPTIONAL QUICK DAILY BRIEFS SECTION */}
+        <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm sm:p-7">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+                <Newspaper className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-lg font-extrabold text-stone-900">
+                  आजच्या ठळक बातम्या (Daily Briefs — ऐच्छिक)
+                </h2>
+                <p className="text-xs text-stone-500">
+                  मुखपृष्ठावर दिसणाऱ्या संक्षिप्त मराठी बातम्या येथे जोडा किंवा हटवा
+                </p>
+              </div>
+            </div>
+            <span className="rounded-full bg-stone-100 px-3 py-1 text-[11px] font-bold text-stone-700">
+              एकूण {toMarathiDigits(briefs.length)} बातम्या
+            </span>
+          </div>
+
+          <form onSubmit={handleAddBrief} className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="brief-title"
+                  className="mb-1.5 block text-xs font-bold text-stone-700"
+                >
+                  बातमीचा मथळा (Headline)
+                </label>
+                <input
+                  id="brief-title"
+                  type="text"
+                  required
+                  placeholder="उदा. जालना शहरातील पाणीपुरवठा योजनेला वेग"
+                  value={briefTitle}
+                  onChange={(e) => setBriefTitle(e.target.value)}
+                  className="w-full rounded-xl border border-stone-300 bg-stone-50/50 px-3.5 py-2.5 text-sm font-semibold text-stone-900 outline-none focus:border-red-600 focus:bg-white"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="brief-source"
+                  className="mb-1.5 block text-xs font-bold text-stone-700"
+                >
+                  स्रोत / विभाग (Source Name)
+                </label>
+                <input
+                  id="brief-source"
+                  type="text"
+                  placeholder="दैनिक शोध कार्य"
+                  value={briefSourceName}
+                  onChange={(e) => setBriefSourceName(e.target.value)}
+                  className="w-full rounded-xl border border-stone-300 bg-stone-50/50 px-3.5 py-2.5 text-sm font-semibold text-stone-900 outline-none focus:border-red-600 focus:bg-white"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="brief-summary"
+                  className="mb-1.5 block text-xs font-bold text-stone-700"
+                >
+                  थोडक्यात माहिती (Summary — ऐच्छिक)
+                </label>
+                <textarea
+                  id="brief-summary"
+                  rows={2}
+                  placeholder="१-२ ओळींत बातमीचा तपशील..."
+                  value={briefSummary}
+                  onChange={(e) => setBriefSummary(e.target.value)}
+                  className="w-full rounded-xl border border-stone-300 bg-stone-50/50 px-3.5 py-2 text-sm text-stone-900 outline-none focus:border-red-600 focus:bg-white"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="brief-url"
+                  className="mb-1.5 block text-xs font-bold text-stone-700"
+                >
+                  बाह्य लिंक (Source URL — ऐच्छिक)
+                </label>
+                <input
+                  id="brief-url"
+                  type="url"
+                  placeholder="https://..."
+                  value={briefSourceUrl}
+                  onChange={(e) => setBriefSourceUrl(e.target.value)}
+                  className="w-full rounded-xl border border-stone-300 bg-stone-50/50 px-3.5 py-2.5 text-sm text-stone-900 outline-none focus:border-red-600 focus:bg-white"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={isSavingBrief}
+                className="inline-flex items-center gap-2 rounded-xl bg-stone-900 px-5 py-2.5 text-xs font-extrabold text-white transition hover:bg-red-700 disabled:opacity-60 cursor-pointer"
+              >
+                {isSavingBrief ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>जतन होत आहे...</span>
+                  </>
+                ) : (
+                  <>
+                    <PlusCircle className="h-4 w-4" />
+                    <span>बातमी जोडा</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </form>
+
+          {briefs.length > 0 && (
+            <div className="mt-6 space-y-2.5 border-t border-stone-100 pt-5">
+              {briefs.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex flex-col justify-between gap-3 rounded-xl border border-stone-200 bg-stone-50/60 p-3.5 sm:flex-row sm:items-center"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                      <span className="rounded bg-red-100 px-2 py-0.5 text-red-800">
+                        {item.source_name || "दैनिक शोध कार्य"}
+                      </span>
+                      {item.published_at && (
+                        <span className="text-stone-500">
+                          {item.published_at.slice(0, 10)}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 text-sm font-bold text-stone-900">
+                      {item.title}
+                    </p>
+                    {item.summary && (
+                      <p className="mt-0.5 line-clamp-2 text-xs text-stone-600">
+                        {item.summary}
+                      </p>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={deletingBriefId === item.id}
+                    onClick={() => handleDeleteBrief(item.id)}
+                    className="inline-flex shrink-0 items-center justify-center gap-1 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700 transition hover:bg-red-700 hover:text-white disabled:opacity-50 cursor-pointer"
+                  >
+                    {deletingBriefId === item.id ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Trash2 className="h-3.5 w-3.5" />
+                    )}
+                    <span>Delete</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
 
         {/* MANAGE PAST EDITIONS */}

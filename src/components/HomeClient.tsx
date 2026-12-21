@@ -20,10 +20,11 @@ import {
   getTodayIsoIST,
   toMarathiDigits,
 } from "@/lib/epaper-data";
-import type { EditionRecord } from "@/lib/supabase/config";
+import type { EditionRecord, NewsBriefRecord } from "@/lib/supabase/config";
 import { SiteHeader } from "@/components/SiteHeader";
 import { AdSlot } from "@/components/AdSlot";
-import { CalendarArchive } from "@/components/CalendarArchive";
+import { EditionCalendar } from "@/components/EditionCalendar";
+import { DailyBriefs } from "@/components/DailyBriefs";
 import { GamesWidget } from "@/components/GamesWidget";
 import { AboutSection } from "@/components/AboutSection";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -32,12 +33,14 @@ interface HomeClientProps {
   todayDate?: string;
   latestEdition?: EditionRecord | null;
   uploadedDates?: string[];
+  newsBriefs?: NewsBriefRecord[];
 }
 
 export function HomeClient({
   todayDate,
   latestEdition = null,
   uploadedDates = [],
+  newsBriefs = [],
 }: HomeClientProps) {
   const effectiveToday = todayDate || getTodayIsoIST();
   const effectiveLatestDate = latestEdition?.publish_date ?? effectiveToday;
@@ -230,60 +233,16 @@ export function HomeClient({
 
         {/* MAIN CONTENT GRID: CALENDAR ARCHIVE + HIGHLIGHTS + SIDEBAR */}
         <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Left 8 Columns: Monthly Calendar Archive + Headlines Summary */}
+          {/* Left 8 Columns: Automatic Archive Calendar + Daily Briefs */}
           <div className="space-y-6 lg:col-span-8">
-            <CalendarArchive
+            <EditionCalendar
+              availableDates={uploadedDates}
               selectedDate={selectedDate}
-              selectedEdition={selectedEdition}
-              todayDate={effectiveToday}
-              uploadedDates={uploadedDates}
-              onSelectDate={(d) => setSelectedDate(d)}
+              editionId={selectedEdition}
+              onDateSelect={(d) => setSelectedDate(d)}
             />
 
-            {/* Edition Headlines Digest (also supports SEO & AdSense text content) */}
-            <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm sm:p-6">
-              <div className="mb-4 flex items-center justify-between border-b border-stone-100 pb-3">
-                <div>
-                  <h2 className="text-lg font-extrabold text-stone-900">
-                    आजच्या अंकातील ठळक बातम्या
-                  </h2>
-                  <p className="text-xs text-stone-500">
-                    {activeEdition.displayDate} — थेट संबंधित पानावर जाण्यासाठी बातमीवर क्लिक करा
-                  </p>
-                </div>
-                <Link
-                  href={readerUrl}
-                  className="text-xs font-bold text-red-700 hover:underline"
-                >
-                  सर्व पहा →
-                </Link>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                {activeEdition.mostRead.map((item) => (
-                  <Link
-                    key={item.id}
-                    href={`/reader?date=${activeEdition.date}&edition=${activeEdition.editionId}&page=${item.pageNumber}`}
-                    className="group rounded-xl border border-stone-200 bg-stone-50/50 p-4 transition hover:border-red-300 hover:bg-red-50/40"
-                  >
-                    <div className="mb-1.5 flex items-center justify-between text-[11px] font-bold">
-                      <span className="rounded-md bg-red-100 px-2 py-0.5 text-red-800">
-                        {item.category}
-                      </span>
-                      <span className="text-stone-500">
-                        पान {toMarathiDigits(item.pageNumber)}
-                      </span>
-                    </div>
-                    <h3 className="text-sm font-bold leading-snug text-stone-900 group-hover:text-red-700">
-                      {item.title}
-                    </h3>
-                    <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-stone-600">
-                      {item.snippet}
-                    </p>
-                  </Link>
-                ))}
-              </div>
-            </div>
+            <DailyBriefs briefs={newsBriefs} latestEdition={latestEdition} />
           </div>
 
           {/* Right 4 Columns Sidebar: AdSlot + Games Widget */}

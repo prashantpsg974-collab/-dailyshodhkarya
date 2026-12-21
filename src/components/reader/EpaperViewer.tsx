@@ -51,6 +51,7 @@ import {
   isSupabaseConfigured,
 } from "@/lib/supabase/config";
 import { AdSlot } from "@/components/AdSlot";
+import { EditionCalendar } from "@/components/EditionCalendar";
 import { ReaderErrorBoundary } from "@/components/reader/ReaderErrorBoundary";
 
 // Configure PDF.js v11 worker from local public copy (exact match for installed pdfjs-dist)
@@ -166,6 +167,7 @@ export default function EpaperViewer() {
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
   const [activeTab, setActiveTab] = useState<"pages" | "mostRead">("pages");
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState<boolean>(false);
+  const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
   const [selectedStory, setSelectedStory] = useState<HeadlineSnippet | null>(null);
   const [enableTextLayer, setEnableTextLayer] = useState<boolean>(false);
   const [showThumbnails, setShowThumbnails] = useState<boolean>(false);
@@ -743,6 +745,19 @@ export default function EpaperViewer() {
 
                 <button
                   type="button"
+                  onClick={() => setCalendarOpen((prev) => !prev)}
+                  className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                    calendarOpen
+                      ? "border-red-600 bg-red-700 text-white"
+                      : "border-stone-300 bg-white text-stone-700 hover:border-red-400 hover:text-red-700"
+                  }`}
+                >
+                  <Calendar className="h-3.5 w-3.5" />
+                  <span>अंक कॅलेंडर</span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => fileInputRef.current?.click()}
                   className="inline-flex items-center gap-1 rounded-md border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-700 transition hover:border-red-400 hover:text-red-700 cursor-pointer"
                 >
@@ -800,6 +815,21 @@ export default function EpaperViewer() {
 
         {/* MAIN BODY */}
         <main className="mx-auto w-full max-w-[1480px] flex-1 space-y-5 px-3 py-4 sm:px-5 sm:py-5">
+          {/* COLLAPSIBLE ARCHIVE CALENDAR PANEL */}
+          {calendarOpen && (
+            <div className="no-print mx-auto max-w-2xl">
+              <EditionCalendar
+                selectedDate={activeDate}
+                editionId={activeEditionId}
+                compact
+                onDateSelect={() => {
+                  setActivePage(1);
+                  setCalendarOpen(false);
+                }}
+              />
+            </div>
+          )}
+
           {/* AD SLOT 1: TOP LEADERBOARD */}
           <AdSlot variant="leaderboard" slotLabel="Advertisement • जाहिरात" />
 

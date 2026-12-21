@@ -4,6 +4,8 @@ import {
   EDITIONS_PAGE_SIZE,
   EDITION_ADMIN_COLUMNS,
   EditionRecord,
+  NEWS_BRIEF_COLUMNS,
+  NewsBriefRecord,
   isSupabaseConfigured,
 } from "@/lib/supabase/config";
 import { AdminDashboard } from "@/components/admin/AdminDashboard";
@@ -24,12 +26,19 @@ export default async function AdminPage() {
     redirect("/admin/login");
   }
 
-  // Fetch PAGE_SIZE + 1 rows using covering index (publish_date DESC) to detect hasMore without COUNT(*)
-  const { data: rows } = await supabase
-    .from("editions")
-    .select(EDITION_ADMIN_COLUMNS)
-    .order("publish_date", { ascending: false })
-    .limit(EDITIONS_PAGE_SIZE + 1);
+  // Fetch PAGE_SIZE + 1 rows using covering index (publish_date DESC) + latest 20 news_briefs
+  const [{ data: rows }, { data: briefRows }] = await Promise.all([
+    supabase
+      .from("editions")
+      .select(EDITION_ADMIN_COLUMNS)
+      .order("publish_date", { ascending: false })
+      .limit(EDITIONS_PAGE_SIZE + 1),
+    supabase
+      .from("news_briefs")
+      .select(NEWS_BRIEF_COLUMNS)
+      .order("published_at", { ascending: false })
+      .limit(20),
+  ]);
 
   const allRows = (rows as EditionRecord[] | null) ?? [];
   const hasMore = allRows.length > EDITIONS_PAGE_SIZE;
@@ -42,6 +51,7 @@ export default async function AdminPage() {
       userEmail={user.email ?? ""}
       initialEditions={initialEditions}
       initialHasMore={hasMore}
+      initialBriefs={(briefRows as NewsBriefRecord[] | null) ?? []}
     />
   );
 }
