@@ -4,7 +4,8 @@ import "@/lib/polyfills";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Document, Page, pdfjs } from "react-pdf";
+import { Document, Page } from "react-pdf";
+import { configurePdfWorker } from "@/lib/pdf-worker";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
 import {
@@ -59,8 +60,8 @@ import { ArticleClipModal } from "@/components/reader/ArticleClipModal";
 import { ReaderErrorBoundary } from "@/components/reader/ReaderErrorBoundary";
 import { toast } from "sonner";
 
-// Configure PDF.js v11 worker from local public copy (exact match for installed pdfjs-dist)
-pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+// Configure PDF.js worker once using the shared module helper
+configurePdfWorker();
 
 const SAMPLE_PDF_URL = "/demo/sample-edition.pdf";
 

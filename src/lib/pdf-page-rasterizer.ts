@@ -3,8 +3,7 @@ import type {
   PDFDocumentProxy,
   RenderTask,
 } from "pdfjs-dist";
-import { pdfjs } from "react-pdf";
-import { configurePdfWorker } from "@/lib/pdf-worker";
+import { configurePdfWorker, pdfjs } from "@/lib/pdf-worker";
 
 const MAX_RASTER_WIDTH = 900;
 const MAX_RASTER_HEIGHT = 1600;
@@ -81,6 +80,23 @@ export function createPdfRasterController(): PdfRasterController {
   let cachedLoadingTask: PDFDocumentLoadingTask | null = null;
   let activeLoadingTask: PDFDocumentLoadingTask | null = null;
   let activeRenderTask: RenderTask | null = null;
+  let pendingDestroy: Promise<void> | null = null;
+
+  const trackDestroy = (task: PDFDocumentLoadingTask | null): Promise<void> => {
+    if (!task || task.destroyed) {
+      return Promise.resolve();
+    }
+    const p = task
+      .destroy()
+      .catch(() => undefined)
+      .finally(() => {
+        if (pendingDestroy === p) {
+          pendingDestroy = null;
+        }
+      });
+    pendingDestroy = p;
+    return p;
+  };
 
   const cancel = () => {
     try {
@@ -93,7 +109,7 @@ export function createPdfRasterController(): PdfRasterController {
     if (activeLoadingTask) {
       const task = activeLoadingTask;
       activeLoadingTask = null;
-      void task.destroy().catch(() => undefined);
+      void trackDestroy(task);
     }
   };
 
@@ -111,12 +127,9 @@ export function createPdfRasterController(): PdfRasterController {
         // Ignore cleanup errors
       }
     }
-    if (task && !task.destroyed) {
-      try {
-        await task.destroy();
-      } catch {
-        // Ignore destroy errors
-      }
+    await trackDestroy(task);
+    if (pendingDestroy) {
+      await pendingDestroy;
     }
   };
 
@@ -139,6 +152,14 @@ export function createPdfRasterController(): PdfRasterController {
     }
     activeRenderTask = null;
 
+    // Wait for any prior worker teardown to finish before starting a new load
+    if (pendingDestroy) {
+      await pendingDestroy;
+      if (signal.aborted) {
+        throw new DOMException("Rasterization aborted", "AbortError");
+      }
+    }
+
     // Load PDF document once per fileUrl (or reload if fileUrl changed)
     let doc = cachedUrl === fileUrl ? cachedDoc : null;
     if (!doc) {
@@ -156,7 +177,7 @@ export function createPdfRasterController(): PdfRasterController {
       activeLoadingTask = loadingTask;
 
       const onAbort = () => {
-        void loadingTask.destroy().catch(() => undefined);
+        void trackDestroy(loadingTask);
       };
       signal.addEventListener("abort", onAbort, { once: true });
 
@@ -175,9 +196,7 @@ export function createPdfRasterController(): PdfRasterController {
         } catch {
           // Ignore cleanup errors
         }
-        if (!loadingTask.destroyed) {
-          void loadingTask.destroy().catch(() => undefined);
-        }
+        await trackDestroy(loadingTask);
         throw new DOMException("Rasterization aborted", "AbortError");
       }
 
