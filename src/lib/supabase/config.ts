@@ -38,6 +38,18 @@ export interface SiteAdRecord {
   updated_at: string | null;
 }
 
+export interface EditionArticleRecord {
+  id: string;
+  edition_id: string;
+  page_number: number;
+  title: string | null;
+  x_pct: number;
+  y_pct: number;
+  w_pct: number;
+  h_pct: number;
+  created_at?: string;
+}
+
 export const EDITIONS_PAGE_SIZE = 50;
 export const EDITION_ADMIN_COLUMNS =
   "id, title, publish_date, file_url, summary, created_at" as const;
@@ -47,6 +59,8 @@ export const NEWS_BRIEF_COLUMNS =
   "id, title, summary, source_name, source_url, published_at, created_at" as const;
 export const SITE_AD_COLUMNS =
   "id, slot, title, image_url, link_url, is_active, updated_at" as const;
+export const EDITION_ARTICLE_COLUMNS =
+  "id, edition_id, page_number, title, x_pct, y_pct, w_pct, h_pct, created_at" as const;
 
 export const EPAPERS_BUCKET = "epapers";
 export const ADS_BUCKET = "ads";

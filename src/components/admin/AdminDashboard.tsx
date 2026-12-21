@@ -16,6 +16,7 @@ import {
   Loader2,
   LogOut,
   Megaphone,
+  MousePointerSquareDashed,
   Newspaper,
   PlusCircle,
   Trash2,
@@ -449,13 +450,20 @@ export function AdminDashboard({
           });
 
         if (uploadErr) {
+          console.error("Supabase Storage ad upload error:", uploadErr);
           throw new Error(`Ad image upload failed: ${uploadErr.message}`);
         }
 
-        const { data: pubData } = supabase.storage
+        const publicUrl = supabase.storage
           .from(ADS_BUCKET)
-          .getPublicUrl(adPath);
-        finalImageUrl = pubData.publicUrl;
+          .getPublicUrl(adPath).data.publicUrl;
+
+        if (!publicUrl) {
+          console.error("getPublicUrl returned empty URL for path:", adPath);
+          throw new Error("Could not generate public URL for uploaded ad image.");
+        }
+
+        finalImageUrl = publicUrl;
       }
 
       const payload = {
@@ -474,6 +482,7 @@ export function AdminDashboard({
         .single();
 
       if (upsertErr) {
+        console.error("Supabase site_ads upsert error:", upsertErr);
         throw new Error(`Database save failed: ${upsertErr.message}`);
       }
 
@@ -488,6 +497,7 @@ export function AdminDashboard({
       }
       toast.success("होम पेज जाहिरात यशस्वीरित्या सेव्ह झाली (Ad Saved)!");
     } catch (err) {
+      console.error("handleSaveHomeAd failed:", err);
       toast.error(
         err instanceof Error
           ? err.message
@@ -820,12 +830,12 @@ export function AdminDashboard({
                 <p className="mb-1.5 text-xs font-bold text-stone-700">
                   सध्याचे पूर्वावलोकन (Live Ad Preview)
                 </p>
-                <div className="flex min-h-[180px] flex-col items-center justify-center overflow-hidden rounded-xl border border-dashed border-stone-300 bg-stone-50 p-3 text-center">
+                <div className="flex min-h-[180px] flex-col items-center justify-center rounded-xl border border-dashed border-stone-300 bg-stone-50 p-3 text-center">
                   {adLocalPreviewUrl || (homeAd?.is_active && homeAd?.image_url) ? (
                     <img
                       src={adLocalPreviewUrl || homeAd?.image_url || ""}
                       alt={adTitle || "Home Ad Preview"}
-                      className="max-h-[210px] w-full rounded-lg object-contain"
+                      className="block w-full h-auto max-h-[240px] rounded-lg object-contain"
                     />
                   ) : (
                     <div className="flex flex-col items-center gap-2 py-6 text-stone-400">
@@ -1166,6 +1176,13 @@ export function AdminDashboard({
                           <td className="whitespace-nowrap py-3.5 pl-4 text-right align-top">
                             <div className="inline-flex items-center gap-2">
                               <Link
+                                href={`/admin/map/${ed.id}`}
+                                className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-900 transition hover:bg-amber-100"
+                              >
+                                <MousePointerSquareDashed className="h-3.5 w-3.5" />
+                                <span>Map Articles</span>
+                              </Link>
+                              <Link
                                 href={`/reader?date=${ed.publish_date}`}
                                 className="inline-flex items-center gap-1 rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-red-700"
                               >
@@ -1227,10 +1244,17 @@ export function AdminDashboard({
                         </p>
                       )}
 
-                      <div className="mt-3 grid grid-cols-2 gap-2">
+                      <div className="mt-3 grid grid-cols-3 gap-2">
+                        <Link
+                          href={`/admin/map/${ed.id}`}
+                          className="inline-flex items-center justify-center gap-1 rounded-lg border border-amber-300 bg-amber-50 py-2 text-[11px] font-bold text-amber-900"
+                        >
+                          <MousePointerSquareDashed className="h-3.5 w-3.5" />
+                          <span>Map</span>
+                        </Link>
                         <Link
                           href={`/reader?date=${ed.publish_date}`}
-                          className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-stone-900 py-2 text-xs font-bold text-white"
+                          className="inline-flex items-center justify-center gap-1 rounded-lg bg-stone-900 py-2 text-xs font-bold text-white"
                         >
                           <BookOpen className="h-3.5 w-3.5" />
                           <span>View</span>
@@ -1238,7 +1262,7 @@ export function AdminDashboard({
                         <button
                           type="button"
                           onClick={() => setDeleteTarget(ed)}
-                          className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-red-50 py-2 text-xs font-bold text-red-700 cursor-pointer"
+                          className="inline-flex items-center justify-center gap-1 rounded-lg border border-red-200 bg-red-50 py-2 text-xs font-bold text-red-700 cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                           <span>Delete</span>

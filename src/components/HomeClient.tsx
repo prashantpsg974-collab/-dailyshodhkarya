@@ -56,6 +56,14 @@ export function HomeClient({
   const [selectedDate, setSelectedDate] = useState<string>(effectiveLatestDate);
   const [selectedEdition, setSelectedEdition] = useState<string>("main");
   const [gamesModalOpen, setGamesModalOpen] = useState(false);
+  const [adImageError, setAdImageError] = useState(false);
+
+  const showHomeAd = Boolean(
+    homePreviewAd &&
+      homePreviewAd.is_active &&
+      homePreviewAd.image_url &&
+      !adImageError
+  );
 
   const activeEdition = useMemo(
     () => getEditionByDate(selectedDate, selectedEdition, maxSelectableDate),
@@ -198,10 +206,10 @@ export function HomeClient({
             </div>
 
             {/* Page 1 Broadsheet Preview OR Active Home Ad Banner */}
-            {homePreviewAd && homePreviewAd.is_active && homePreviewAd.image_url ? (
-              <div className="overflow-hidden rounded-xl border border-stone-200 bg-[#fbf8f3] p-2 shadow-inner">
-                <div className="mb-1.5 flex items-center justify-between px-1 text-[10px] font-bold uppercase tracking-wider text-stone-400">
-                  <span>जाहिरात • Sponsored</span>
+            {showHomeAd && homePreviewAd ? (
+              <div className="flex flex-col gap-2 rounded-xl border border-stone-200 bg-[#fbf8f3] p-3 shadow-inner">
+                <div className="flex items-center justify-between px-1 text-[10px] font-bold uppercase tracking-wider text-stone-500">
+                  <span>जाहिरात • SPONSORED</span>
                   <span>{activeEdition.displayDate}</span>
                 </div>
                 {homePreviewAd.link_url && /^https?:\/\//i.test(homePreviewAd.link_url) ? (
@@ -209,19 +217,21 @@ export function HomeClient({
                     href={homePreviewAd.link_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="block overflow-hidden rounded-lg transition hover:opacity-95"
+                    className="block w-full rounded-lg transition hover:opacity-95"
                   >
                     <img
                       src={homePreviewAd.image_url}
-                      alt={homePreviewAd.title || "दैनिक शोध कार्य जाहिरात"}
-                      className="w-full h-auto max-h-[340px] object-contain rounded-lg mx-auto"
+                      alt={homePreviewAd.title || "Advertisement"}
+                      onError={() => setAdImageError(true)}
+                      className="block w-full h-auto max-h-[520px] object-contain rounded-lg"
                     />
                   </a>
                 ) : (
                   <img
                     src={homePreviewAd.image_url}
-                    alt={homePreviewAd.title || "दैनिक शोध कार्य जाहिरात"}
-                    className="w-full h-auto max-h-[340px] object-contain rounded-lg mx-auto"
+                    alt={homePreviewAd.title || "Advertisement"}
+                    onError={() => setAdImageError(true)}
+                    className="block w-full h-auto max-h-[520px] object-contain rounded-lg"
                   />
                 )}
               </div>

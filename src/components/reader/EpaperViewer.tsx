@@ -30,6 +30,7 @@ import {
   PanelRightClose,
   PanelRightOpen,
   RotateCcw,
+  Scissors,
   Share2,
   Type,
   X,
@@ -46,13 +47,18 @@ import {
 } from "@/lib/epaper-data";
 import { createClient } from "@/lib/supabase/client";
 import {
+  EDITION_ARTICLE_COLUMNS,
   EDITION_READER_COLUMNS,
+  EditionArticleRecord,
   EditionRecord,
   isSupabaseConfigured,
 } from "@/lib/supabase/config";
+import { cropPdfCanvasToPng } from "@/lib/canvas-crop";
 import { AdSlot } from "@/components/AdSlot";
 import { EditionCalendar } from "@/components/EditionCalendar";
+import { ArticleClipModal } from "@/components/reader/ArticleClipModal";
 import { ReaderErrorBoundary } from "@/components/reader/ReaderErrorBoundary";
+import { toast } from "sonner";
 
 // Configure PDF.js v11 worker from local public copy (exact match for installed pdfjs-dist)
 pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
@@ -173,7 +179,27 @@ export default function EpaperViewer() {
   const [showThumbnails, setShowThumbnails] = useState<boolean>(false);
   const [simpleMode, setSimpleMode] = useState<boolean>(false);
 
+  const [articlesState, setArticlesState] = useState<{
+    editionId: string;
+    page: number;
+    rows: EditionArticleRecord[];
+  } | null>(null);
+  const [cropMode, setCropMode] = useState<boolean>(false);
+  const [cropDragRect, setCropDragRect] = useState<{
+    xPct: number;
+    yPct: number;
+    wPct: number;
+    hPct: number;
+  } | null>(null);
+  const [clipModalState, setClipModalState] = useState<{
+    imageDataUrl: string;
+    title: string | null;
+    fromCropMode: boolean;
+  } | null>(null);
+
   const canvasContainerRef = useRef<HTMLDivElement | null>(null);
+  const pageWrapperRef = useRef<HTMLDivElement | null>(null);
+  const cropStartRef = useRef<{ xPct: number; yPct: number; clientX: number; clientY: number } | null>(null);
   const transformRef = useRef<ReactZoomPanPinchRef | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const activeCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -257,6 +283,50 @@ export default function EpaperViewer() {
     };
   }, [rawDate, hasExplicitDate, customFileName]);
 
+  // Fetch mapped article hotspots for active edition & page (uncached)
+  useEffect(() => {
+    if (customFileName || !remoteEdition?.id || !isSupabaseConfigured()) {
+      return;
+    }
+
+    const targetEditionId = remoteEdition.id;
+    const targetPage = clampedPage;
+    let cancelled = false;
+    const supabase = createClient();
+
+    supabase
+      .from("edition_articles")
+      .select(EDITION_ARTICLE_COLUMNS)
+      .eq("edition_id", targetEditionId)
+      .eq("page_number", targetPage)
+      .order("created_at", { ascending: true })
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        setArticlesState({
+          editionId: targetEditionId,
+          page: targetPage,
+          rows: !error && Array.isArray(data) ? (data as EditionArticleRecord[]) : [],
+        });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [remoteEdition?.id, clampedPage, customFileName]);
+
+  const pageArticles = useMemo(() => {
+    if (
+      customFileName ||
+      !remoteEdition?.id ||
+      !articlesState ||
+      articlesState.editionId !== remoteEdition.id ||
+      articlesState.page !== clampedPage
+    ) {
+      return [];
+    }
+    return articlesState.rows;
+  }, [articlesState, clampedPage, customFileName, remoteEdition?.id]);
+
   // Clean up object URL if user uploaded a local PDF
   useEffect(() => {
     return () => {
@@ -321,8 +391,22 @@ export default function EpaperViewer() {
   // Keyboard navigation
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (clipModalState) {
+        if (e.key === "Escape") {
+          setClipModalState(null);
+          setCropMode(false);
+          setCropDragRect(null);
+        }
+        return;
+      }
       if (selectedStory) {
         if (e.key === "Escape") setSelectedStory(null);
+        return;
+      }
+      if (cropMode && e.key === "Escape") {
+        setCropMode(false);
+        setCropDragRect(null);
+        cropStartRef.current = null;
         return;
       }
       if (e.key === "ArrowRight") {
@@ -336,7 +420,7 @@ export default function EpaperViewer() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [clampedPage, goToPage, selectedStory]);
+  }, [clampedPage, clipModalState, cropMode, goToPage, selectedStory]);
 
   const handleLocalPdfSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -364,6 +448,118 @@ export default function EpaperViewer() {
     setActivePage(1);
     transformRef.current?.resetTransform(0);
     setZoomScale(1);
+  };
+
+  const handleCropRegion = useCallback(
+    (
+      xPct: number,
+      yPct: number,
+      wPct: number,
+      hPct: number,
+      title: string | null,
+      fromCropMode: boolean
+    ) => {
+      const canvas = activeCanvasRef.current;
+      if (!canvas) {
+        toast.error("पान अद्याप रेंडर होत आहे, कृपया एक क्षण थांबा.");
+        return;
+      }
+
+      const dataUrl = cropPdfCanvasToPng({
+        canvas,
+        xPct,
+        yPct,
+        wPct,
+        hPct,
+        brandingText: `${NEWSPAPER_INFO.name} | ${activeDate}`,
+      });
+
+      if (!dataUrl) {
+        toast.error("कात्रण तयार करताना त्रुटी आली.");
+        return;
+      }
+
+      setClipModalState({
+        imageDataUrl: dataUrl,
+        title,
+        fromCropMode,
+      });
+    },
+    [activeDate]
+  );
+
+  const getCropPointerPct = (clientX: number, clientY: number) => {
+    const targetEl = activeCanvasRef.current ?? pageWrapperRef.current;
+    if (!targetEl) return { xPct: 0, yPct: 0 };
+    const rect = targetEl.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return { xPct: 0, yPct: 0 };
+    const xPct = Math.max(
+      0,
+      Math.min(100, ((clientX - rect.left) / rect.width) * 100)
+    );
+    const yPct = Math.max(
+      0,
+      Math.min(100, ((clientY - rect.top) / rect.height) * 100)
+    );
+    return { xPct, yPct };
+  };
+
+  const handleCropPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!cropMode) return;
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const pt = getCropPointerPct(e.clientX, e.clientY);
+    cropStartRef.current = {
+      xPct: pt.xPct,
+      yPct: pt.yPct,
+      clientX: e.clientX,
+      clientY: e.clientY,
+    };
+    setCropDragRect({ xPct: pt.xPct, yPct: pt.yPct, wPct: 0, hPct: 0 });
+  };
+
+  const handleCropPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!cropMode || !cropStartRef.current) return;
+    e.stopPropagation();
+    const pt = getCropPointerPct(e.clientX, e.clientY);
+    setCropDragRect({
+      xPct: Math.min(cropStartRef.current.xPct, pt.xPct),
+      yPct: Math.min(cropStartRef.current.yPct, pt.yPct),
+      wPct: Math.abs(pt.xPct - cropStartRef.current.xPct),
+      hPct: Math.abs(pt.yPct - cropStartRef.current.yPct),
+    });
+  };
+
+  const handleCropPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!cropStartRef.current) return;
+    e.stopPropagation();
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+
+    const start = cropStartRef.current;
+    const rect = cropDragRect;
+    cropStartRef.current = null;
+    setCropDragRect(null);
+
+    const dxPx = Math.abs(e.clientX - start.clientX);
+    const dyPx = Math.abs(e.clientY - start.clientY);
+
+    // Ignore tiny accidental taps (< 24px width or height)
+    if (!rect || dxPx < 24 || dyPx < 24) {
+      return;
+    }
+
+    handleCropRegion(
+      rect.xPct,
+      rect.yPct,
+      rect.wPct,
+      rect.hPct,
+      null,
+      true
+    );
   };
 
   const handleWhatsAppShare = () => {
@@ -570,12 +766,17 @@ export default function EpaperViewer() {
       centerOnInit
       limitToBounds
       panning={{
-        disabled: !isZoomed,
+        disabled: cropMode || !isZoomed,
         velocityDisabled: true,
         releaseAtBounds: true,
       }}
-      pinch={{ step: 5 }}
-      doubleClick={{ mode: "toggle", step: 0.85, animationTime: 220 }}
+      pinch={{ disabled: cropMode, step: 5 }}
+      doubleClick={{
+        disabled: cropMode,
+        mode: "toggle",
+        step: 0.85,
+        animationTime: 220,
+      }}
       wheel={{ activationKeys: ["Control", "Meta"] }}
       onTransform={(_, state) => {
         setZoomScale(state.scale);
@@ -662,6 +863,28 @@ export default function EpaperViewer() {
                 scale={zoomScale}
                 onResetState={() => setZoomScale(1)}
               />
+
+              {!simpleMode && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCropMode((prev) => !prev);
+                    setCropDragRect(null);
+                  }}
+                  title="बातमीचे कात्रण घ्या (Crop News)"
+                  aria-label="बातमीचे कात्रण घ्या"
+                  className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-bold transition cursor-pointer ${
+                    cropMode
+                      ? "border-red-700 bg-red-700 text-white shadow-xs"
+                      : "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
+                  }`}
+                >
+                  <Scissors className="h-4 w-4" />
+                  <span className="hidden md:inline">
+                    {cropMode ? "कात्रण चालू" : "कात्रण घ्या"}
+                  </span>
+                </button>
+              )}
 
               <button
                 type="button"
@@ -869,6 +1092,29 @@ export default function EpaperViewer() {
                 </button>
               </div>
 
+              {/* Crop Mode Hint Strip */}
+              {cropMode && !simpleMode && (
+                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-900">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Scissors className="h-4 w-4 text-red-700" />
+                    <span>
+                      बातमीचा भाग निवडण्यासाठी ड्रॅग करा (Drag over any news to crop)
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCropMode(false);
+                      setCropDragRect(null);
+                      cropStartRef.current = null;
+                    }}
+                    className="rounded-lg border border-amber-400 bg-white px-3 py-1 text-[11px] font-extrabold text-stone-800 hover:bg-stone-100 cursor-pointer"
+                  >
+                    रद्द करा (Cancel)
+                  </button>
+                </div>
+              )}
+
               {/* Floating Left / Right Edge Arrows */}
               <button
                 type="button"
@@ -1003,7 +1249,7 @@ export default function EpaperViewer() {
                     wrapperStyle={{
                       width: "100%",
                       height: "100%",
-                      touchAction: isZoomed ? "none" : "pan-y",
+                      touchAction: cropMode || isZoomed ? "none" : "pan-y",
                     }}
                     contentStyle={{
                       width: "100%",
@@ -1064,30 +1310,93 @@ export default function EpaperViewer() {
                             </span>
                           </div>
 
-                          <Page
-                            key={`page-${clampedPage}`}
-                            pageNumber={clampedPage}
-                            width={pageWidth}
-                            devicePixelRatio={clampedDpr}
-                            canvasRef={(canvas) => {
-                              activeCanvasRef.current = canvas;
-                            }}
-                            renderTextLayer={enableTextLayer}
-                            renderAnnotationLayer={enableTextLayer}
-                            onRenderError={(err) => {
-                              setPdfLoadError(
-                                err?.message || "पान रेंडर करताना त्रुटी आली."
-                              );
-                            }}
-                            loading={
+                          <div ref={pageWrapperRef} className="relative inline-block">
+                            <Page
+                              key={`page-${clampedPage}`}
+                              pageNumber={clampedPage}
+                              width={pageWidth}
+                              devicePixelRatio={clampedDpr}
+                              canvasRef={(canvas) => {
+                                activeCanvasRef.current = canvas;
+                              }}
+                              renderTextLayer={enableTextLayer}
+                              renderAnnotationLayer={enableTextLayer}
+                              onRenderError={(err) => {
+                                setPdfLoadError(
+                                  err?.message || "पान रेंडर करताना त्रुटी आली."
+                                );
+                              }}
+                              loading={
+                                <div
+                                  style={{ width: pageWidth }}
+                                  className="flex aspect-[2/3] items-center justify-center bg-[#fbf8f3] text-xs font-bold text-stone-500"
+                                >
+                                  पान {toMarathiDigits(clampedPage)} लोड होत आहे...
+                                </div>
+                              }
+                            />
+
+                            {/* Mapped Interactive Article Hotspots */}
+                            {!cropMode &&
+                              pageArticles.map((art) => (
+                                <button
+                                  key={art.id}
+                                  type="button"
+                                  onClick={() =>
+                                    handleCropRegion(
+                                      Number(art.x_pct),
+                                      Number(art.y_pct),
+                                      Number(art.w_pct),
+                                      Number(art.h_pct),
+                                      art.title,
+                                      false
+                                    )
+                                  }
+                                  title={art.title || "बातमीचे कात्रण वाचा"}
+                                  aria-label={art.title || "बातमीचे कात्रण वाचा"}
+                                  style={{
+                                    left: `${art.x_pct}%`,
+                                    top: `${art.y_pct}%`,
+                                    width: `${art.w_pct}%`,
+                                    height: `${art.h_pct}%`,
+                                  }}
+                                  className="group absolute z-20 cursor-pointer border border-transparent transition hover:border-red-600/80 hover:bg-red-500/15 focus:outline-none focus:ring-2 focus:ring-red-600"
+                                >
+                                  {art.title && (
+                                    <span className="pointer-events-none absolute left-1 top-1 hidden max-w-[220px] truncate rounded bg-stone-900/90 px-2 py-0.5 text-[10px] font-bold text-white shadow group-hover:block">
+                                      {art.title}
+                                    </span>
+                                  )}
+                                </button>
+                              ))}
+
+                            {/* Manual Drag-to-Crop Pointer Selection Layer */}
+                            {cropMode && (
                               <div
-                                style={{ width: pageWidth }}
-                                className="flex aspect-[2/3] items-center justify-center bg-[#fbf8f3] text-xs font-bold text-stone-500"
-                              >
-                                पान {toMarathiDigits(clampedPage)} लोड होत आहे...
-                              </div>
-                            }
-                          />
+                                onPointerDown={handleCropPointerDown}
+                                onPointerMove={handleCropPointerMove}
+                                onPointerUp={handleCropPointerUp}
+                                onPointerCancel={handleCropPointerUp}
+                                style={{ touchAction: "none" }}
+                                className="absolute inset-0 z-30 cursor-crosshair bg-black/5"
+                              />
+                            )}
+
+                            {/* Active Manual Crop Selection Rectangle */}
+                            {cropDragRect &&
+                              cropDragRect.wPct > 0 &&
+                              cropDragRect.hPct > 0 && (
+                                <div
+                                  style={{
+                                    left: `${cropDragRect.xPct}%`,
+                                    top: `${cropDragRect.yPct}%`,
+                                    width: `${cropDragRect.wPct}%`,
+                                    height: `${cropDragRect.hPct}%`,
+                                  }}
+                                  className="pointer-events-none absolute z-40 border-2 border-dashed border-red-700 bg-red-500/20"
+                                />
+                              )}
+                          </div>
                         </motion.div>
                       </Document>
                     </div>
@@ -1336,6 +1645,28 @@ export default function EpaperViewer() {
             </motion.div>
           )}
         </AnimatePresence>
+        {/* ARTICLE CLIP MODAL (HOTSPOTS & MANUAL CROP) */}
+        <ArticleClipModal
+          isOpen={Boolean(clipModalState)}
+          imageDataUrl={clipModalState?.imageDataUrl ?? null}
+          title={clipModalState?.title ?? null}
+          dateStr={activeDate}
+          pageNumber={clampedPage}
+          onClose={() => {
+            setClipModalState(null);
+            setCropMode(false);
+            setCropDragRect(null);
+          }}
+          onCropAgain={
+            clipModalState?.fromCropMode
+              ? () => {
+                  setClipModalState(null);
+                  setCropMode(true);
+                  setCropDragRect(null);
+                }
+              : undefined
+          }
+        />
       </div>
     </TransformWrapper>
   );
