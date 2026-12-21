@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { Noto_Sans_Devanagari, Noto_Serif_Devanagari } from "next/font/google";
 import { Toaster } from "sonner";
 import "./globals.css";
@@ -31,6 +32,14 @@ export default function RootLayout({
       lang="mr"
       className={`${notoSans.variable} ${notoSerif.variable} h-full scroll-smooth antialiased`}
     >
+      <head>
+        <Script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5449042209649161"
+          crossOrigin="anonymous"
+          strategy="afterInteractive"
+        />
+      </head>
       <body className="min-h-full flex flex-col bg-[#f6f4ef] text-stone-900 font-sans">
         {children}
         <Toaster position="top-center" richColors />
