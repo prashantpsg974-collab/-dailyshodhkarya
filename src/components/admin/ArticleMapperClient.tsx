@@ -11,6 +11,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  ImagePlus,
   Layers,
   Loader2,
   MousePointerSquareDashed,
@@ -19,6 +20,7 @@ import {
   Save,
   SquareX,
   Trash2,
+  Upload,
   X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -117,11 +119,22 @@ export default function ArticleMapperClient({
   const [manualH, setManualH] = useState<string>("30");
   const [manualTitle, setManualTitle] = useState<string>("");
 
+  // Optional temporary screenshot / reference page image fallback
+  const [showReferencePanel, setShowReferencePanel] = useState<boolean>(false);
+  const [referenceImageUrl, setReferenceImageUrl] = useState<string | null>(
+    null
+  );
+  const [referenceFileName, setReferenceFileName] = useState<string | null>(
+    null
+  );
+
   const controllerRef = useRef<ReturnType<typeof createPdfRasterController> | null>(
     null
   );
   const activeAbortRef = useRef<AbortController | null>(null);
   const previewObjectUrlRef = useRef<string | null>(null);
+  const referenceObjectUrlRef = useRef<string | null>(null);
+  const referenceFileInputRef = useRef<HTMLInputElement | null>(null);
   const pageBoxRef = useRef<HTMLDivElement | null>(null);
 
   // Drag drawing state in percentages
@@ -140,18 +153,26 @@ export default function ArticleMapperClient({
     }
   }, []);
 
-  // Destroy PDF controller and preview blob URL on unmount
+  const revokeReferenceObjectUrl = useCallback(() => {
+    if (referenceObjectUrlRef.current) {
+      URL.revokeObjectURL(referenceObjectUrlRef.current);
+      referenceObjectUrlRef.current = null;
+    }
+  }, []);
+
+  // Destroy PDF controller and preview blob URLs on unmount
   useEffect(() => {
     return () => {
       activeAbortRef.current?.abort();
       activeAbortRef.current = null;
       revokePreviewObjectUrl();
+      revokeReferenceObjectUrl();
       if (controllerRef.current) {
         void controllerRef.current.destroy();
         controllerRef.current = null;
       }
     };
-  }, [revokePreviewObjectUrl]);
+  }, [revokePreviewObjectUrl, revokeReferenceObjectUrl]);
 
   // Render exactly ONE offscreen page image when (edition.file_url, pageNumber, rasterAttemptKey) changes
   useEffect(() => {
@@ -253,6 +274,34 @@ export default function ArticleMapperClient({
     setSlowKey(null);
     setRasterAttemptKey((k) => k + 1);
   };
+
+  const handleSelectReferenceImage = (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("कृपया PNG, JPG किंवा WebP इमेज निवडा.");
+      e.target.value = "";
+      return;
+    }
+    revokeReferenceObjectUrl();
+    const objUrl = URL.createObjectURL(file);
+    referenceObjectUrlRef.current = objUrl;
+    setReferenceImageUrl(objUrl);
+    setReferenceFileName(file.name);
+    setShowReferencePanel(true);
+    e.target.value = "";
+  };
+
+  const handleClearReferenceImage = () => {
+    revokeReferenceObjectUrl();
+    setReferenceImageUrl(null);
+    setReferenceFileName(null);
+  };
+
+  const effectiveImageUrl =
+    referenceImageUrl || (previewStatus === "ready" ? previewUrl : null);
 
   const currentPageBoxes = useMemo(
     () => boxes.filter((b) => b.page_number === pageNumber),
@@ -608,14 +657,74 @@ export default function ArticleMapperClient({
                 <strong>Save Boxes</strong> दाबा.
               </span>
             </span>
-            <span className="font-bold">
-              पान {toMarathiDigits(pageNumber)} •{" "}
-              {toMarathiDigits(currentPageBoxes.length)} बॉक्स
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowReferencePanel((prev) => !prev)}
+                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                  showReferencePanel || referenceImageUrl
+                    ? "border-stone-900 bg-stone-900 text-white"
+                    : "border-amber-300 bg-white text-stone-800 hover:bg-stone-100"
+                }`}
+              >
+                <ImagePlus className="h-3.5 w-3.5" />
+                <span>Reference Page Image / Upload Temp Screenshot</span>
+              </button>
+              <span className="font-bold">
+                पान {toMarathiDigits(pageNumber)} •{" "}
+                {toMarathiDigits(currentPageBoxes.length)} बॉक्स
+              </span>
+            </div>
           </div>
 
+          {(showReferencePanel || referenceImageUrl) && (
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-xs shadow-2xs">
+              <div className="text-stone-700">
+                <p className="font-extrabold text-stone-900">
+                  संदर्भ पान इमेज / तात्पुरता स्क्रीनशॉट (Fallback Only)
+                </p>
+                <p className="text-[11px] text-stone-500">
+                  {referenceFileName
+                    ? `निवडलेली इमेज: ${referenceFileName} (ही फक्त मॅपिंगसाठी स्थानिकरीत्या वापरली जाते)`
+                    : "PDF रेंडर न झाल्यास, या पानाचा स्क्रीनशॉट अपलोड करून त्यावर अचूक बॉक्स ड्रॅग करा."}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  ref={referenceFileInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handleSelectReferenceImage}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => referenceFileInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-stone-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-red-700 cursor-pointer"
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>
+                    {referenceImageUrl
+                      ? "दुसरा स्क्रीनशॉट निवडा"
+                      : "स्क्रीनशॉट निवडा"}
+                  </span>
+                </button>
+                {referenceImageUrl && (
+                  <button
+                    type="button"
+                    onClick={handleClearReferenceImage}
+                    className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-stone-50 px-2.5 py-1.5 text-[11px] font-bold text-stone-700 hover:bg-stone-100 cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                    <span>काढून टाका</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
           <div className="flex flex-col items-center justify-center rounded-xl border border-stone-300 bg-[#d8d0c2] p-2 sm:p-4">
-            {previewStatus === "loading" && (
+            {!referenceImageUrl && previewStatus === "loading" && (
               <div className="w-full max-w-[900px]">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-300 bg-white px-4 py-3 text-xs shadow-xs">
                   <div className="flex items-center gap-2 font-bold text-stone-800">
@@ -647,7 +756,8 @@ export default function ArticleMapperClient({
               </div>
             )}
 
-            {(previewStatus === "error" || previewStatus === "canceled") && (
+            {!referenceImageUrl &&
+              (previewStatus === "error" || previewStatus === "canceled") && (
               <div className="w-full max-w-[900px] space-y-4">
                 <div className="rounded-xl border border-amber-200 bg-white p-4 shadow-xs">
                   <div className="flex flex-wrap items-center justify-between gap-3">
@@ -757,7 +867,7 @@ export default function ArticleMapperClient({
               </div>
             )}
 
-            {previewStatus === "ready" && previewUrl && (
+            {effectiveImageUrl && (
               <div
                 ref={pageBoxRef}
                 className="relative w-full max-w-[900px] select-none bg-white shadow-2xl ring-1 ring-stone-300"
@@ -765,7 +875,7 @@ export default function ArticleMapperClient({
                 {/* Plain static image — zero ResizeObserver or PDF worker loops */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={previewUrl}
+                  src={effectiveImageUrl}
                   alt={`${edition.title} पान ${pageNumber}`}
                   draggable={false}
                   className="block h-auto w-full select-none"

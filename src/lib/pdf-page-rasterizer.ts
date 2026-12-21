@@ -1,9 +1,9 @@
-import type {
-  PDFDocumentLoadingTask,
-  PDFDocumentProxy,
-  RenderTask,
-} from "pdfjs-dist";
 import { configurePdfWorker, pdfjs } from "@/lib/pdf-worker";
+
+type PDFDocumentLoadingTask = ReturnType<typeof pdfjs.getDocument>;
+type PDFDocumentProxy = Awaited<PDFDocumentLoadingTask["promise"]>;
+type PDFPageProxy = Awaited<ReturnType<PDFDocumentProxy["getPage"]>>;
+type RenderTask = ReturnType<PDFPageProxy["render"]>;
 
 const MAX_RASTER_WIDTH = 900;
 const MAX_RASTER_HEIGHT = 1600;

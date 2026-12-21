@@ -811,11 +811,10 @@ export function AdminDashboard({
               </div>
             </div>
             <span
-              className={`rounded-full px-3 py-1 text-[11px] font-bold ${
-                homeAd?.is_active
+              className={`rounded-full px-3 py-1 text-[11px] font-bold ${homeAd?.is_active
                   ? "bg-emerald-50 text-emerald-700"
                   : "bg-stone-100 text-stone-600"
-              }`}
+                }`}
             >
               {homeAd?.is_active
                 ? "सक्रिय (Active: home_preview)"

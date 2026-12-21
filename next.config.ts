@@ -25,6 +25,19 @@ const nextConfig: NextConfig = {
     // without adding restrictive COOP/COEP/CSP headers that could block workers or Supabase PDFs.
     return [
       {
+        source: "/pdf.worker.v65438.min.mjs",
+        headers: [
+          {
+            key: "Content-Type",
+            value: "text/javascript; charset=utf-8",
+          },
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
         source: "/pdf.worker.min.mjs",
         headers: [
           {
@@ -33,7 +46,7 @@ const nextConfig: NextConfig = {
           },
           {
             key: "Cache-Control",
-            value: "public, max-age=86400, stale-while-revalidate=604800",
+            value: "public, max-age=0, must-revalidate",
           },
         ],
       },

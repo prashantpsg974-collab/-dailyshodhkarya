@@ -1,12 +1,13 @@
 import { pdfjs } from "react-pdf";
 
-export const PDF_WORKER_SRC = "/pdf.worker.min.mjs";
+// Cache-busted static worker path matching installed pdfjs-dist@6.5.438 (legacy build)
+export const PDF_WORKER_SRC = "/pdf.worker.v65438.min.mjs";
 
 let workerConfigured = false;
 
 /**
  * Configure the PDF.js worker once on the client using the single matching
- * legacy worker in public/pdf.worker.min.mjs (matching next.config.ts alias).
+ * legacy worker copied into public/ during setup/prebuild.
  */
 export function configurePdfWorker(): void {
   if (typeof window === "undefined" || workerConfigured) {
