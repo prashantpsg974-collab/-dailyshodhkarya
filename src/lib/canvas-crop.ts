@@ -9,6 +9,8 @@ export interface CropRegionPct {
 
 interface CropCanvasOptions extends CropRegionPct {
   canvas: HTMLCanvasElement;
+  displayWidth?: number;
+  displayHeight?: number;
   dateStr?: string;
   pageNumber?: number;
   logoUrl?: string;
@@ -100,6 +102,8 @@ export async function cropPdfCanvasToPng({
   yPct,
   wPct,
   hPct,
+  displayWidth,
+  displayHeight,
   dateStr,
   pageNumber,
   logoUrl = NEWSPAPER_INFO.logoUrl,
@@ -115,16 +119,28 @@ export async function cropPdfCanvasToPng({
   const clampedW = Math.max(0.5, Math.min(100 - clampedX, wPct));
   const clampedH = Math.max(0.5, Math.min(100 - clampedY, hPct));
 
-  const sx = Math.round((clampedX / 100) * canvas.width);
-  const sy = Math.round((clampedY / 100) * canvas.height);
-  const sw = Math.max(
-    1,
-    Math.min(canvas.width - sx, Math.round((clampedW / 100) * canvas.width))
+  // Scale CSS display coordinates to high-DPI backing canvas pixels via canvas/rect ratio
+  const hasDisplayRect = Boolean(
+    displayWidth && displayWidth > 0 && displayHeight && displayHeight > 0
   );
-  const sh = Math.max(
-    1,
-    Math.min(canvas.height - sy, Math.round((clampedH / 100) * canvas.height))
-  );
+  const scaleX = hasDisplayRect ? canvas.width / displayWidth! : 1;
+  const scaleY = hasDisplayRect ? canvas.height / displayHeight! : 1;
+
+  const sx = hasDisplayRect
+    ? Math.max(0, Math.round((clampedX / 100) * displayWidth! * scaleX))
+    : Math.round((clampedX / 100) * canvas.width);
+  const sy = hasDisplayRect
+    ? Math.max(0, Math.round((clampedY / 100) * displayHeight! * scaleY))
+    : Math.round((clampedY / 100) * canvas.height);
+  const rawSw = hasDisplayRect
+    ? Math.round((clampedW / 100) * displayWidth! * scaleX)
+    : Math.round((clampedW / 100) * canvas.width);
+  const rawSh = hasDisplayRect
+    ? Math.round((clampedH / 100) * displayHeight! * scaleY)
+    : Math.round((clampedH / 100) * canvas.height);
+
+  const sw = Math.max(1, Math.min(canvas.width - sx, rawSw));
+  const sh = Math.max(1, Math.min(canvas.height - sy, rawSh));
 
   // Wait for fonts & logo image before composing canvas output
   const [, logoImg] = await Promise.all([
@@ -132,10 +148,10 @@ export async function cropPdfCanvasToPng({
     loadLogoImage(logoUrl),
   ]);
 
-  // Ensure minimum readable card width while keeping edge-to-edge fit for wide crops
+  // Ensure minimum readable card width while scaling footer cleanly for high-DPI crops
   const outWidth = Math.max(sw, 360);
-  const scale = Math.max(0.85, Math.min(1.6, outWidth / 560));
-  const footerHeight = Math.max(115, Math.min(176, Math.round(134 * scale)));
+  const scale = Math.max(0.85, Math.min(3.5, outWidth / 560));
+  const footerHeight = Math.max(115, Math.min(420, Math.round(134 * scale)));
 
   const offscreen = document.createElement("canvas");
   offscreen.width = outWidth;

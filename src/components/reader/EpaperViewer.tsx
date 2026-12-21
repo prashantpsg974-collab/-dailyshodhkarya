@@ -214,14 +214,23 @@ export default function EpaperViewer() {
     []
   );
 
-  // Clamp canvas DPR to prevent memory spikes on high-DPI or low-RAM Windows 7 devices
-  const clampedDpr = useMemo(() => {
-    if (typeof window === "undefined") return 1;
-    const raw = window.devicePixelRatio || 1;
-    const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
-    if (mem && mem <= 4) return Math.min(raw, 1.25);
-    return Math.min(raw, 1.5);
+  // Hydration-safe high-DPI render scale (2.5x–3.0x) so Marathi text stays razor-sharp at 1x and zoom
+  const [windowDpr, setWindowDpr] = useState<number>(1);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const updateDpr = () => {
+      setWindowDpr(window.devicePixelRatio || 1);
+    };
+    updateDpr();
+    window.addEventListener("resize", updateDpr);
+    return () => window.removeEventListener("resize", updateDpr);
   }, []);
+
+  const renderDpr = useMemo(() => {
+    const minBase = pageWidth < 600 ? 3.0 : 2.5;
+    return Math.min(3.0, Math.max(windowDpr, minBase));
+  }, [windowDpr, pageWidth]);
 
   // Explicitly release previous page canvas GPU/bitmap memory on page change
   useEffect(() => {
@@ -465,12 +474,15 @@ export default function EpaperViewer() {
       }
 
       try {
+        const rect = canvas.getBoundingClientRect();
         const dataUrl = await cropPdfCanvasToPng({
           canvas,
           xPct,
           yPct,
           wPct,
           hPct,
+          displayWidth: rect.width,
+          displayHeight: rect.height,
           dateStr: activeDate,
           pageNumber: clampedPage,
           logoUrl: NEWSPAPER_INFO.logoUrl,
@@ -1250,7 +1262,7 @@ export default function EpaperViewer() {
                               key={`page-${clampedPage}`}
                               pageNumber={clampedPage}
                               width={pageWidth}
-                              devicePixelRatio={clampedDpr}
+                              devicePixelRatio={renderDpr}
                               canvasRef={(canvas) => {
                                 activeCanvasRef.current = canvas;
                               }}
