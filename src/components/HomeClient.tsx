@@ -20,7 +20,11 @@ import {
   getTodayIsoIST,
   toMarathiDigits,
 } from "@/lib/epaper-data";
-import type { EditionRecord, NewsBriefRecord } from "@/lib/supabase/config";
+import type {
+  EditionRecord,
+  NewsBriefRecord,
+  SiteAdRecord,
+} from "@/lib/supabase/config";
 import { SiteHeader } from "@/components/SiteHeader";
 import { AdSlot } from "@/components/AdSlot";
 import { EditionCalendar } from "@/components/EditionCalendar";
@@ -34,6 +38,7 @@ interface HomeClientProps {
   latestEdition?: EditionRecord | null;
   uploadedDates?: string[];
   newsBriefs?: NewsBriefRecord[];
+  homePreviewAd?: SiteAdRecord | null;
 }
 
 export function HomeClient({
@@ -41,6 +46,7 @@ export function HomeClient({
   latestEdition = null,
   uploadedDates = [],
   newsBriefs = [],
+  homePreviewAd = null,
 }: HomeClientProps) {
   const effectiveToday = todayDate || getTodayIsoIST();
   const effectiveLatestDate = latestEdition?.publish_date ?? effectiveToday;
@@ -191,30 +197,59 @@ export function HomeClient({
               </span>
             </div>
 
-            {/* Page 1 Broadsheet Preview */}
-            <Link
-              href={readerUrl}
-              className="group relative block overflow-hidden rounded-xl border border-stone-200 bg-[#fbf8f3] shadow-inner"
-            >
-              <div className="aspect-[900/1080] max-h-[340px] w-full overflow-hidden">
-                <img
-                  src={activeEdition.pages[0].imageUrl}
-                  alt={`${activeEdition.displayDate} पान १`}
-                  className="h-full w-full object-cover object-top transition duration-300 group-hover:scale-[1.02]"
-                />
-              </div>
-              <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/85 via-black/45 to-transparent px-4 py-3 text-white">
-                <div>
-                  <span className="block text-[11px] font-semibold text-red-300">
-                    {activeEdition.editionLabel}
-                  </span>
-                  <span className="text-xs font-bold">{activeEdition.displayDate}</span>
+            {/* Page 1 Broadsheet Preview OR Active Home Ad Banner */}
+            {homePreviewAd && homePreviewAd.is_active && homePreviewAd.image_url ? (
+              <div className="overflow-hidden rounded-xl border border-stone-200 bg-[#fbf8f3] p-2 shadow-inner">
+                <div className="mb-1.5 flex items-center justify-between px-1 text-[10px] font-bold uppercase tracking-wider text-stone-400">
+                  <span>जाहिरात • Sponsored</span>
+                  <span>{activeEdition.displayDate}</span>
                 </div>
-                <span className="rounded-lg bg-white/95 px-2.5 py-1 text-[11px] font-extrabold text-stone-900">
-                  पान १ पहा
-                </span>
+                {homePreviewAd.link_url && /^https?:\/\//i.test(homePreviewAd.link_url) ? (
+                  <a
+                    href={homePreviewAd.link_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block overflow-hidden rounded-lg transition hover:opacity-95"
+                  >
+                    <img
+                      src={homePreviewAd.image_url}
+                      alt={homePreviewAd.title || "दैनिक शोध कार्य जाहिरात"}
+                      className="w-full h-auto max-h-[340px] object-contain rounded-lg mx-auto"
+                    />
+                  </a>
+                ) : (
+                  <img
+                    src={homePreviewAd.image_url}
+                    alt={homePreviewAd.title || "दैनिक शोध कार्य जाहिरात"}
+                    className="w-full h-auto max-h-[340px] object-contain rounded-lg mx-auto"
+                  />
+                )}
               </div>
-            </Link>
+            ) : (
+              <Link
+                href={readerUrl}
+                className="group relative block overflow-hidden rounded-xl border border-stone-200 bg-[#fbf8f3] shadow-inner"
+              >
+                <div className="aspect-[900/1080] max-h-[340px] w-full overflow-hidden">
+                  <img
+                    src={activeEdition.pages[0].imageUrl}
+                    alt={`${activeEdition.displayDate} पान १`}
+                    className="h-full w-full object-cover object-top transition duration-300 group-hover:scale-[1.02]"
+                  />
+                </div>
+                <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/85 via-black/45 to-transparent px-4 py-3 text-white">
+                  <div>
+                    <span className="block text-[11px] font-semibold text-red-300">
+                      {activeEdition.editionLabel}
+                    </span>
+                    <span className="text-xs font-bold">{activeEdition.displayDate}</span>
+                  </div>
+                  <span className="rounded-lg bg-white/95 px-2.5 py-1 text-[11px] font-extrabold text-stone-900">
+                    पान १ पहा
+                  </span>
+                </div>
+              </Link>
+            )}
 
             <div className="mt-4">
               <Link

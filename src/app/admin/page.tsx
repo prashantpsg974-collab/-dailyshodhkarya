@@ -4,8 +4,11 @@ import {
   EDITIONS_PAGE_SIZE,
   EDITION_ADMIN_COLUMNS,
   EditionRecord,
+  HOME_PREVIEW_AD_SLOT,
   NEWS_BRIEF_COLUMNS,
   NewsBriefRecord,
+  SITE_AD_COLUMNS,
+  SiteAdRecord,
   isSupabaseConfigured,
 } from "@/lib/supabase/config";
 import { AdminDashboard } from "@/components/admin/AdminDashboard";
@@ -26,19 +29,25 @@ export default async function AdminPage() {
     redirect("/admin/login");
   }
 
-  // Fetch PAGE_SIZE + 1 rows using covering index (publish_date DESC) + latest 20 news_briefs
-  const [{ data: rows }, { data: briefRows }] = await Promise.all([
-    supabase
-      .from("editions")
-      .select(EDITION_ADMIN_COLUMNS)
-      .order("publish_date", { ascending: false })
-      .limit(EDITIONS_PAGE_SIZE + 1),
-    supabase
-      .from("news_briefs")
-      .select(NEWS_BRIEF_COLUMNS)
-      .order("published_at", { ascending: false })
-      .limit(20),
-  ]);
+  // Fetch PAGE_SIZE + 1 editions, latest 20 news_briefs, and current home_preview ad
+  const [{ data: rows }, { data: briefRows }, { data: homeAdRow }] =
+    await Promise.all([
+      supabase
+        .from("editions")
+        .select(EDITION_ADMIN_COLUMNS)
+        .order("publish_date", { ascending: false })
+        .limit(EDITIONS_PAGE_SIZE + 1),
+      supabase
+        .from("news_briefs")
+        .select(NEWS_BRIEF_COLUMNS)
+        .order("published_at", { ascending: false })
+        .limit(20),
+      supabase
+        .from("site_ads")
+        .select(SITE_AD_COLUMNS)
+        .eq("slot", HOME_PREVIEW_AD_SLOT)
+        .maybeSingle(),
+    ]);
 
   const allRows = (rows as EditionRecord[] | null) ?? [];
   const hasMore = allRows.length > EDITIONS_PAGE_SIZE;
@@ -52,6 +61,7 @@ export default async function AdminPage() {
       initialEditions={initialEditions}
       initialHasMore={hasMore}
       initialBriefs={(briefRows as NewsBriefRecord[] | null) ?? []}
+      initialHomeAd={(homeAdRow as SiteAdRecord | null) ?? null}
     />
   );
 }

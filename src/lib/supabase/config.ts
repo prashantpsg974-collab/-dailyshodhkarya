@@ -28,6 +28,16 @@ export interface NewsBriefRecord {
   created_at?: string;
 }
 
+export interface SiteAdRecord {
+  id: string;
+  slot: string;
+  title: string | null;
+  image_url: string;
+  link_url: string | null;
+  is_active: boolean;
+  updated_at: string | null;
+}
+
 export const EDITIONS_PAGE_SIZE = 50;
 export const EDITION_ADMIN_COLUMNS =
   "id, title, publish_date, file_url, summary, created_at" as const;
@@ -35,8 +45,12 @@ export const EDITION_READER_COLUMNS =
   "id, title, publish_date, file_url, summary" as const;
 export const NEWS_BRIEF_COLUMNS =
   "id, title, summary, source_name, source_url, published_at, created_at" as const;
+export const SITE_AD_COLUMNS =
+  "id, slot, title, image_url, link_url, is_active, updated_at" as const;
 
 export const EPAPERS_BUCKET = "epapers";
+export const ADS_BUCKET = "ads";
+export const HOME_PREVIEW_AD_SLOT = "home_preview";
 
 /**
  * Extracts the storage object path inside the 'epapers' bucket from a public URL.

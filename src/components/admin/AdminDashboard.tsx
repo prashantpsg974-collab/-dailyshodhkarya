@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -12,8 +12,10 @@ import {
   FileText,
   FileUp,
   Home,
+  Image as ImageIcon,
   Loader2,
   LogOut,
+  Megaphone,
   Newspaper,
   PlusCircle,
   Trash2,
@@ -22,12 +24,16 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import {
+  ADS_BUCKET,
   EDITIONS_PAGE_SIZE,
   EDITION_ADMIN_COLUMNS,
   EPAPERS_BUCKET,
   EditionRecord,
+  HOME_PREVIEW_AD_SLOT,
   NEWS_BRIEF_COLUMNS,
   NewsBriefRecord,
+  SITE_AD_COLUMNS,
+  SiteAdRecord,
   extractStoragePathFromUrl,
 } from "@/lib/supabase/config";
 import {
@@ -41,6 +47,7 @@ interface AdminDashboardProps {
   initialEditions: EditionRecord[];
   initialHasMore?: boolean;
   initialBriefs?: NewsBriefRecord[];
+  initialHomeAd?: SiteAdRecord | null;
 }
 
 function getLocalTodayIso(): string {
@@ -70,9 +77,29 @@ export function AdminDashboard({
   initialEditions,
   initialHasMore = false,
   initialBriefs = [],
+  initialHomeAd = null,
 }: AdminDashboardProps) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const adFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [homeAd, setHomeAd] = useState<SiteAdRecord | null>(initialHomeAd);
+  const [adTitle, setAdTitle] = useState<string>(initialHomeAd?.title ?? "");
+  const [adLinkUrl, setAdLinkUrl] = useState<string>(
+    initialHomeAd?.link_url ?? ""
+  );
+  const [selectedAdFile, setSelectedAdFile] = useState<File | null>(null);
+  const [adLocalPreviewUrl, setAdLocalPreviewUrl] = useState<string | null>(null);
+  const [isSavingAd, setIsSavingAd] = useState<boolean>(false);
+  const [isResettingAd, setIsResettingAd] = useState<boolean>(false);
+
+  useEffect(() => {
+    return () => {
+      if (adLocalPreviewUrl) {
+        URL.revokeObjectURL(adLocalPreviewUrl);
+      }
+    };
+  }, [adLocalPreviewUrl]);
 
   const [editions, setEditions] = useState<EditionRecord[]>(initialEditions);
   const [hasMore, setHasMore] = useState<boolean>(initialHasMore);
@@ -373,6 +400,143 @@ export function AdminDashboard({
     }
   };
 
+  const handleAdFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] ?? null;
+    if (adLocalPreviewUrl) {
+      URL.revokeObjectURL(adLocalPreviewUrl);
+      setAdLocalPreviewUrl(null);
+    }
+    if (!file) {
+      setSelectedAdFile(null);
+      return;
+    }
+    const allowed = ["image/png", "image/jpeg", "image/webp"];
+    if (!allowed.includes(file.type)) {
+      toast.error("कृपया फक्त PNG, JPEG किंवा WebP इमेज निवडा.");
+      e.target.value = "";
+      return;
+    }
+    setSelectedAdFile(file);
+    setAdLocalPreviewUrl(URL.createObjectURL(file));
+  };
+
+  const handleSaveHomeAd = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedAdFile && !homeAd?.image_url) {
+      toast.error("कृपया अपलोड करण्यासाठी जाहिरातीची इमेज निवडा.");
+      return;
+    }
+
+    setIsSavingAd(true);
+    try {
+      const supabase = createClient();
+      let finalImageUrl = homeAd?.image_url ?? "";
+
+      if (selectedAdFile) {
+        const ext =
+          selectedAdFile.name.split(".").pop()?.toLowerCase() || "png";
+        const safeExt = ["png", "jpg", "jpeg", "webp"].includes(ext)
+          ? ext
+          : "png";
+        const adPath = `home-preview/${Date.now()}.${safeExt}`;
+
+        const { error: uploadErr } = await supabase.storage
+          .from(ADS_BUCKET)
+          .upload(adPath, selectedAdFile, {
+            upsert: true,
+            contentType: selectedAdFile.type,
+            cacheControl: "3600",
+          });
+
+        if (uploadErr) {
+          throw new Error(`Ad image upload failed: ${uploadErr.message}`);
+        }
+
+        const { data: pubData } = supabase.storage
+          .from(ADS_BUCKET)
+          .getPublicUrl(adPath);
+        finalImageUrl = pubData.publicUrl;
+      }
+
+      const payload = {
+        slot: HOME_PREVIEW_AD_SLOT,
+        title: adTitle.trim() || null,
+        image_url: finalImageUrl,
+        link_url: adLinkUrl.trim() || null,
+        is_active: true,
+        updated_at: new Date().toISOString(),
+      };
+
+      const { data, error: upsertErr } = await supabase
+        .from("site_ads")
+        .upsert(payload, { onConflict: "slot" })
+        .select(SITE_AD_COLUMNS)
+        .single();
+
+      if (upsertErr) {
+        throw new Error(`Database save failed: ${upsertErr.message}`);
+      }
+
+      setHomeAd(data as SiteAdRecord);
+      setSelectedAdFile(null);
+      if (adLocalPreviewUrl) {
+        URL.revokeObjectURL(adLocalPreviewUrl);
+        setAdLocalPreviewUrl(null);
+      }
+      if (adFileInputRef.current) {
+        adFileInputRef.current.value = "";
+      }
+      toast.success("होम पेज जाहिरात यशस्वीरित्या सेव्ह झाली (Ad Saved)!");
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "जाहिरात सेव्ह करताना त्रुटी आली (Failed to save ad)."
+      );
+    } finally {
+      setIsSavingAd(false);
+    }
+  };
+
+  const handleResetHomeAd = async () => {
+    setIsResettingAd(true);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase
+        .from("site_ads")
+        .update({
+          is_active: false,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("slot", HOME_PREVIEW_AD_SLOT);
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      setHomeAd((prev) => (prev ? { ...prev, is_active: false } : null));
+      setSelectedAdFile(null);
+      if (adLocalPreviewUrl) {
+        URL.revokeObjectURL(adLocalPreviewUrl);
+        setAdLocalPreviewUrl(null);
+      }
+      if (adFileInputRef.current) {
+        adFileInputRef.current.value = "";
+      }
+      toast.success(
+        "जाहिरात काढली आहे — आता मुखपृष्ठावर डीफॉल्ट अंक पूर्वावलोकन दिसेल."
+      );
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "जाहिरात काढताना त्रुटी आली (Failed to reset ad)."
+      );
+    } finally {
+      setIsResettingAd(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#f6f4ef]">
       {/* ADMIN HEADER */}
@@ -616,6 +780,153 @@ export function AdminDashboard({
                   </>
                 )}
               </button>
+            </div>
+          </form>
+        </section>
+
+        {/* MANAGE HOME AD BANNER ("ताजा अंक पूर्वावलोकन" AD SLOT) */}
+        <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm sm:p-7">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-700">
+                <Megaphone className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-lg font-extrabold text-stone-900">
+                  जाहिरात अपलोड करा (Manage Home Ad Banner)
+                </h2>
+                <p className="text-xs text-stone-500">
+                  मुखपृष्ठावरील &ldquo;ताजा अंक पूर्वावलोकन&rdquo; बॉक्समध्ये वैयक्तिक जाहिरात दाखवा
+                </p>
+              </div>
+            </div>
+            <span
+              className={`rounded-full px-3 py-1 text-[11px] font-bold ${
+                homeAd?.is_active
+                  ? "bg-emerald-50 text-emerald-700"
+                  : "bg-stone-100 text-stone-600"
+              }`}
+            >
+              {homeAd?.is_active
+                ? "सक्रिय (Active: home_preview)"
+                : "निष्क्रिय (डीफॉल्ट पूर्वावलोकन)"}
+            </span>
+          </div>
+
+          <form onSubmit={handleSaveHomeAd} className="space-y-5">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-12 md:items-start">
+              {/* Live Thumbnail Preview */}
+              <div className="md:col-span-5">
+                <p className="mb-1.5 text-xs font-bold text-stone-700">
+                  सध्याचे पूर्वावलोकन (Live Ad Preview)
+                </p>
+                <div className="flex min-h-[180px] flex-col items-center justify-center overflow-hidden rounded-xl border border-dashed border-stone-300 bg-stone-50 p-3 text-center">
+                  {adLocalPreviewUrl || (homeAd?.is_active && homeAd?.image_url) ? (
+                    <img
+                      src={adLocalPreviewUrl || homeAd?.image_url || ""}
+                      alt={adTitle || "Home Ad Preview"}
+                      className="max-h-[210px] w-full rounded-lg object-contain"
+                    />
+                  ) : (
+                    <div className="flex flex-col items-center gap-2 py-6 text-stone-400">
+                      <ImageIcon className="h-8 w-8" />
+                      <p className="text-xs font-semibold text-stone-500">
+                        कोणतीही सक्रिय जाहिरात नाही (डीफॉल्ट पान १ दिसेल)
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Controls */}
+              <div className="space-y-4 md:col-span-7">
+                <div>
+                  <label
+                    htmlFor="home-ad-file"
+                    className="mb-1.5 block text-xs font-bold text-stone-700"
+                  >
+                    जाहिरात इमेज निवडा (PNG, JPEG, WebP)
+                  </label>
+                  <input
+                    id="home-ad-file"
+                    ref={adFileInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={handleAdFileChange}
+                    className="w-full cursor-pointer rounded-xl border border-stone-300 bg-stone-50/60 px-3 py-2 text-xs font-semibold text-stone-700 file:mr-3 file:rounded-lg file:border-0 file:bg-stone-900 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white hover:file:bg-red-700"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="home-ad-title"
+                    className="mb-1.5 block text-xs font-bold text-stone-700"
+                  >
+                    जाहिरात शीर्षक / Alt Text (ऐच्छिक)
+                  </label>
+                  <input
+                    id="home-ad-title"
+                    type="text"
+                    placeholder="उदा. जालना फर्निचर सेल - खास ऑफर"
+                    value={adTitle}
+                    onChange={(e) => setAdTitle(e.target.value)}
+                    className="w-full rounded-xl border border-stone-300 bg-stone-50/50 px-3.5 py-2.5 text-sm font-medium text-stone-900 outline-none focus:border-red-600 focus:bg-white"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="home-ad-link"
+                    className="mb-1.5 block text-xs font-bold text-stone-700"
+                  >
+                    क्लिक केल्यावर उघडणारी लिंक / WhatsApp URL (ऐच्छिक)
+                  </label>
+                  <input
+                    id="home-ad-link"
+                    type="url"
+                    placeholder="https://wa.me/919422725251 किंवा https://..."
+                    value={adLinkUrl}
+                    onChange={(e) => setAdLinkUrl(e.target.value)}
+                    className="w-full rounded-xl border border-stone-300 bg-stone-50/50 px-3.5 py-2.5 text-sm text-stone-900 outline-none focus:border-red-600 focus:bg-white"
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <button
+                    type="submit"
+                    disabled={isSavingAd}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-red-700 px-5 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-red-800 disabled:opacity-60 cursor-pointer"
+                  >
+                    {isSavingAd ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <span>सेव्ह होत आहे...</span>
+                      </>
+                    ) : (
+                      <>
+                        <UploadCloud className="h-4 w-4" />
+                        <span>Upload &amp; Save Ad</span>
+                      </>
+                    )}
+                  </button>
+
+                  {homeAd?.is_active && (
+                    <button
+                      type="button"
+                      disabled={isResettingAd}
+                      onClick={handleResetHomeAd}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-bold text-red-700 transition hover:bg-red-700 hover:text-white disabled:opacity-60 cursor-pointer"
+                    >
+                      {isResettingAd ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Trash2 className="h-4 w-4" />
+                      )}
+                      <span>Remove / Reset Ad</span>
+                    </button>
+                  )}
+                </div>
+              </div>
             </div>
           </form>
         </section>
