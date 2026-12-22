@@ -151,7 +151,31 @@ export async function cropPdfCanvasToPng({
   // Ensure minimum readable card width while scaling top header cleanly for high-DPI crops
   const outWidth = Math.max(sw, 360);
   const scale = Math.max(0.85, Math.min(3.5, outWidth / 560));
-  const headerHeight = Math.max(115, Math.min(420, Math.round(134 * scale)));
+
+  const padX = Math.round(20 * scale);
+  const maxContentW = Math.max(120, outWidth - padX * 2);
+  const centerX = outWidth / 2;
+
+  const topPad = Math.round(10 * scale);
+  const logoBandHeight = Math.round(54 * scale);
+  const logoCenterY = topPad + logoBandHeight / 2;
+  const logoBottomY = topPad + logoBandHeight;
+
+  const formattedDate = formatClipDate(dateStr);
+  const metaParts: string[] = [];
+  if (formattedDate) metaParts.push(formattedDate);
+  if (pageNumber && pageNumber >= 1) metaParts.push(`Page ${pageNumber}`);
+  const metaLine = metaParts.join(" - ");
+
+  const metaFontSize = Math.max(12, Math.min(44, Math.round(14 * scale)));
+  const siteFontSize = Math.max(12, Math.min(42, Math.round(13.5 * scale)));
+  const metaGap = Math.round(11 * scale);
+  const lineGap = Math.round(17 * scale);
+  const bottomPad = Math.round(14 * scale);
+
+  const metaY = logoBottomY + metaGap;
+  const siteY = (metaLine ? metaY + lineGap : logoBottomY + metaGap);
+  const headerHeight = siteY + bottomPad;
 
   const offscreen = document.createElement("canvas");
   offscreen.width = outWidth;
@@ -168,14 +192,6 @@ export async function cropPdfCanvasToPng({
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, outWidth, headerHeight);
 
-  const padX = Math.round(20 * scale);
-  const maxContentW = Math.max(120, outWidth - padX * 2);
-  const centerX = outWidth / 2;
-
-  const topPad = Math.round(headerHeight * 0.1);
-  const logoBandHeight = Math.round(headerHeight * 0.44);
-  const logoCenterY = topPad + logoBandHeight / 2;
-
   // 1. Centered Logo / Masthead at top
   if (logoImg) {
     const aspect = logoImg.naturalWidth / Math.max(1, logoImg.naturalHeight);
@@ -189,7 +205,7 @@ export async function cropPdfCanvasToPng({
     const drawY = logoCenterY - drawH / 2;
     ctx.drawImage(logoImg, drawX, drawY, drawW, drawH);
   } else {
-    const mastheadSize = Math.max(18, Math.min(28, Math.round(22 * scale)));
+    const mastheadSize = Math.max(18, Math.min(72, Math.round(22 * scale)));
     ctx.fillStyle = "#b91c1c";
     ctx.font = `800 ${mastheadSize}px "Noto Sans Devanagari", "Noto Serif Devanagari", "Mangal", Arial, sans-serif`;
     ctx.textAlign = "center";
@@ -197,15 +213,7 @@ export async function cropPdfCanvasToPng({
     ctx.fillText(mastheadText, centerX, logoCenterY, maxContentW);
   }
 
-  // 2. Date & Page Number centered below logo
-  const formattedDate = formatClipDate(dateStr);
-  const metaParts: string[] = [];
-  if (formattedDate) metaParts.push(formattedDate);
-  if (pageNumber && pageNumber >= 1) metaParts.push(`Page ${pageNumber}`);
-  const metaLine = metaParts.join(" - ");
-
-  const metaFontSize = Math.max(12, Math.min(18, Math.round(14 * scale)));
-  const metaY = topPad + logoBandHeight + Math.round(headerHeight * 0.16);
+  // 2. Date & Page Number centered tightly below logo
   if (metaLine) {
     ctx.fillStyle = "#44403c";
     ctx.font = `600 ${metaFontSize}px "Noto Sans Devanagari", Arial, sans-serif`;
@@ -214,9 +222,7 @@ export async function cropPdfCanvasToPng({
     ctx.fillText(metaLine, centerX, metaY, maxContentW);
   }
 
-  // 3. Website Link centered above divider line
-  const siteFontSize = Math.max(12, Math.min(17, Math.round(13.5 * scale)));
-  const siteY = headerHeight - Math.round(headerHeight * 0.14);
+  // 3. Website Link centered tightly below date & page
   ctx.fillStyle = "#1c1917";
   ctx.font = `700 ${siteFontSize}px Arial, sans-serif`;
   ctx.textAlign = "center";
