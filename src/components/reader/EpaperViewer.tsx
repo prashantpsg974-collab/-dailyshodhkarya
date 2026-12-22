@@ -41,6 +41,8 @@ import {
   EDITIONS,
   HeadlineSnippet,
   NEWSPAPER_INFO,
+  formatShortEnglishDate,
+  getCanonicalReaderUrl,
   getEditionByDate,
   getTodayIsoIST,
   toMarathiDigits,
@@ -581,9 +583,13 @@ export default function EpaperViewer() {
   };
 
   const handleWhatsAppShare = () => {
-    const currentUrl =
-      typeof window !== "undefined" ? window.location.href : "";
-    const message = `${NEWSPAPER_INFO.name} (${edition.displayDate}) - पान ${toMarathiDigits(clampedPage)} येथे वाचा:\n${currentUrl}`;
+    const canonicalUrl = getCanonicalReaderUrl(
+      activeDate,
+      clampedPage,
+      activeEditionId
+    );
+    const formattedDate = formatShortEnglishDate(activeDate);
+    const message = `Dainik Shodhkarya - ${formattedDate} - Page ${clampedPage}\n${canonicalUrl}`;
     const waUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
     window.open(waUrl, "_blank", "noopener,noreferrer");
   };

@@ -30,6 +30,7 @@ import {
   EditionRecord,
 } from "@/lib/supabase/config";
 import { createPdfRasterController } from "@/lib/pdf-page-rasterizer";
+import { uploadPagePreviewFromUrl } from "@/lib/preview-sync";
 import { formatMarathiDate, toMarathiDigits } from "@/lib/epaper-data";
 
 const MAX_SAFE_PAGES = 200;
@@ -136,6 +137,7 @@ export default function ArticleMapperClient({
   const referenceObjectUrlRef = useRef<string | null>(null);
   const referenceFileInputRef = useRef<HTMLInputElement | null>(null);
   const pageBoxRef = useRef<HTMLDivElement | null>(null);
+  const syncedPreviewPagesRef = useRef<Set<number>>(new Set());
 
   // Drag drawing state in percentages
   const dragStartRef = useRef<{ xPct: number; yPct: number } | null>(null);
@@ -216,6 +218,16 @@ export default function ArticleMapperClient({
           previewUrl: result.imageUrl,
           pdfError: null,
         });
+
+        if (!syncedPreviewPagesRef.current.has(result.resolvedPage)) {
+          syncedPreviewPagesRef.current.add(result.resolvedPage);
+          void uploadPagePreviewFromUrl(
+            createClient(),
+            edition.publish_date,
+            result.resolvedPage,
+            result.imageUrl
+          );
+        }
       })
       .catch((err) => {
         if (unmounted || abortController.signal.aborted) {
@@ -249,7 +261,13 @@ export default function ArticleMapperClient({
       }
       controllerRef.current?.cancel();
     };
-  }, [edition.file_url, pageNumber, activeRasterKey, revokePreviewObjectUrl]);
+  }, [
+    edition.file_url,
+    edition.publish_date,
+    pageNumber,
+    activeRasterKey,
+    revokePreviewObjectUrl,
+  ]);
 
   const handleCancelRaster = () => {
     activeAbortRef.current?.abort();

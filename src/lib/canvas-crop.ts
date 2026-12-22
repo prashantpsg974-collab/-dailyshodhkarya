@@ -1,4 +1,4 @@
-import { NEWSPAPER_INFO } from "@/lib/epaper-data";
+import { formatShortEnglishDate, NEWSPAPER_INFO } from "@/lib/epaper-data";
 
 export interface CropRegionPct {
   xPct: number;
@@ -16,20 +16,6 @@ interface CropCanvasOptions extends CropRegionPct {
   logoUrl?: string;
   websiteUrl?: string;
   mastheadText?: string;
-}
-
-function formatClipDate(dateStr?: string): string {
-  if (!dateStr) return "";
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr.trim());
-  if (!match) return dateStr;
-  const parsed = new Date(`${match[1]}-${match[2]}-${match[3]}T00:00:00Z`);
-  if (Number.isNaN(parsed.getTime())) return dateStr;
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(parsed);
 }
 
 async function waitForFontsSafe(): Promise<void> {
@@ -161,7 +147,7 @@ export async function cropPdfCanvasToPng({
   const logoCenterY = topPad + logoBandHeight / 2;
   const logoBottomY = topPad + logoBandHeight;
 
-  const formattedDate = formatClipDate(dateStr);
+  const formattedDate = formatShortEnglishDate(dateStr);
   const metaParts: string[] = [];
   if (formattedDate) metaParts.push(formattedDate);
   if (pageNumber && pageNumber >= 1) metaParts.push(`Page ${pageNumber}`);

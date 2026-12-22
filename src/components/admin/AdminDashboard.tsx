@@ -40,8 +40,10 @@ import {
 import {
   NEWSPAPER_INFO,
   formatMarathiDate,
+  getEditionPreviewStoragePath,
   toMarathiDigits,
 } from "@/lib/epaper-data";
+import { generateAndUploadPageOnePreview } from "@/lib/preview-sync";
 
 interface AdminDashboardProps {
   userEmail: string;
@@ -207,6 +209,9 @@ export function AdminDashboard({
         .getPublicUrl(storagePath);
 
       const fileUrl = publicData.publicUrl;
+      // Best-effort Page 1 preview JPEG for WhatsApp link preview cards
+      await generateAndUploadPageOnePreview(supabase, selectedFile, publishDate);
+
       setUploadStep("saving");
 
       // 3. Atomic UPSERT into public.editions on publish_date (eliminates select-then-write race condition)
@@ -313,6 +318,11 @@ export function AdminDashboard({
           throw new Error(`Storage delete failed: ${storageErr.message}`);
         }
       }
+
+      // Best-effort cleanup of generated Page 1 preview image
+      void supabase.storage
+        .from(EPAPERS_BUCKET)
+        .remove([getEditionPreviewStoragePath(deleteTarget.publish_date, 1)]);
 
       const { error: dbErr } = await supabase
         .from("editions")

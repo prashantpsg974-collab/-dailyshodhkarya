@@ -1,66 +1,113 @@
-"use client";
+import type { Metadata } from "next";
+import { ReaderClientShell } from "@/components/reader/ReaderClientShell";
+import {
+  CANONICAL_SITE_HOST,
+  CANONICAL_SITE_URL,
+  formatShortEnglishDate,
+  getCanonicalReaderUrl,
+  getTodayIsoIST,
+} from "@/lib/epaper-data";
+import {
+  EDITION_READER_COLUMNS,
+  EditionRecord,
+  isSupabaseConfigured,
+} from "@/lib/supabase/config";
+import { createClient } from "@/lib/supabase/server";
 
-import React, { Suspense } from "react";
-import dynamic from "next/dynamic";
-import { ReaderErrorBoundary } from "@/components/reader/ReaderErrorBoundary";
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
-function ReaderLoadingSkeleton() {
-  return (
-    <div className="flex min-h-screen flex-col bg-[#efeae1]">
-      {/* Sticky Toolbar Skeleton */}
-      <div className="border-b border-stone-300 bg-white px-4 py-3">
-        <div className="mx-auto flex max-w-[1480px] items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="h-9 w-24 animate-pulse rounded-xl bg-stone-200" />
-            <div className="hidden h-9 w-40 animate-pulse rounded-xl bg-stone-200 md:block" />
-          </div>
-          <div className="h-9 w-56 animate-pulse rounded-xl bg-stone-200" />
-          <div className="flex items-center gap-2">
-            <div className="h-9 w-32 animate-pulse rounded-xl bg-stone-200" />
-            <div className="h-9 w-28 animate-pulse rounded-xl bg-stone-200" />
-          </div>
-        </div>
-      </div>
-
-      {/* Main Reader Skeleton */}
-      <div className="mx-auto w-full max-w-[1480px] flex-1 space-y-5 px-4 py-5">
-        <div className="h-24 w-full animate-pulse rounded-xl bg-white/80" />
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="rounded-2xl border border-stone-300 bg-[#e4ddd0] p-4 lg:col-span-8">
-            <div className="mx-auto aspect-[2/3] max-w-[760px] animate-pulse rounded-lg bg-[#fbf8f3] p-6 shadow-md">
-              <div className="h-8 w-2/3 rounded bg-stone-200" />
-              <div className="mt-4 h-4 w-1/2 rounded bg-stone-200" />
-              <div className="mt-6 grid grid-cols-3 gap-4">
-                <div className="h-72 rounded bg-stone-200" />
-                <div className="h-72 rounded bg-stone-200" />
-                <div className="h-72 rounded bg-stone-200" />
-              </div>
-            </div>
-          </div>
-          <div className="hidden space-y-5 lg:col-span-4 lg:block">
-            <div className="h-[420px] animate-pulse rounded-2xl bg-white" />
-            <div className="h-[260px] animate-pulse rounded-2xl bg-white" />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+interface ReaderPageProps {
+  searchParams: Promise<{
+    date?: string;
+    edition?: string;
+    page?: string;
+  }>;
 }
 
-const EpaperViewer = dynamic(
-  () => import("@/components/reader/EpaperViewer"),
-  {
-    ssr: false,
-    loading: () => <ReaderLoadingSkeleton />,
+export async function generateMetadata({
+  searchParams,
+}: ReaderPageProps): Promise<Metadata> {
+  const params = await searchParams;
+  const rawDate = params.date;
+  const rawEdition = params.edition || "main";
+  const rawPage = Number(params.page ?? "1");
+  const pageNumber =
+    Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1;
+
+  let resolvedDate =
+    rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : getTodayIsoIST();
+  let editionSummary: string | null = null;
+
+  if (isSupabaseConfigured()) {
+    try {
+      const supabase = await createClient();
+      const { data } =
+        rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate)
+          ? await supabase
+              .from("editions")
+              .select(EDITION_READER_COLUMNS)
+              .eq("publish_date", rawDate)
+              .maybeSingle()
+          : await supabase
+              .from("editions")
+              .select(EDITION_READER_COLUMNS)
+              .order("publish_date", { ascending: false })
+              .limit(1)
+              .maybeSingle();
+
+      const rec = data as EditionRecord | null;
+      if (rec?.publish_date) {
+        resolvedDate = rec.publish_date;
+      }
+      if (rec?.summary) {
+        editionSummary = rec.summary;
+      }
+    } catch {
+      // Ignore metadata DB fallback failure
+    }
   }
-);
+
+  const formattedDate = formatShortEnglishDate(resolvedDate);
+  const title = `Dainik Shodhkarya - ${formattedDate} - Page ${pageNumber}`;
+  const description = editionSummary?.trim()
+    ? `आजचा दैनिक शोध कार्य — ${editionSummary.trim()}`
+    : "आजचा दैनिक शोध कार्य";
+  const canonicalUrl = getCanonicalReaderUrl(resolvedDate, pageNumber, rawEdition);
+  const ogImageUrl = `${CANONICAL_SITE_URL}/api/og?date=${encodeURIComponent(
+    resolvedDate
+  )}&page=${pageNumber}`;
+
+  return {
+    title,
+    description,
+    alternates: {
+      canonical: canonicalUrl,
+    },
+    openGraph: {
+      type: "article",
+      siteName: CANONICAL_SITE_HOST,
+      url: canonicalUrl,
+      title,
+      description,
+      images: [
+        {
+          url: ogImageUrl,
+          width: 800,
+          height: 1050,
+          alt: title,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [ogImageUrl],
+    },
+  };
+}
 
 export default function ReaderPage() {
-  return (
-    <ReaderErrorBoundary>
-      <Suspense fallback={<ReaderLoadingSkeleton />}>
-        <EpaperViewer />
-      </Suspense>
-    </ReaderErrorBoundary>
-  );
+  return <ReaderClientShell />;
 }

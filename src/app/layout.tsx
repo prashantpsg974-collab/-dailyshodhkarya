@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import { Noto_Sans_Devanagari, Noto_Serif_Devanagari } from "next/font/google";
 import { Toaster } from "sonner";
+import { CANONICAL_SITE_HOST, CANONICAL_SITE_URL } from "@/lib/epaper-data";
 import "./globals.css";
 
 const notoSans = Noto_Sans_Devanagari({
@@ -17,9 +18,34 @@ const notoSerif = Noto_Serif_Devanagari({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(CANONICAL_SITE_URL),
   title: "दैनिक शोध कार्य | ई-पेपर जालना — सत्याचा शोध... समाजाचा बोध...",
   description:
-    "दैनिक शोध कार्य (जालना) डिजिटल मराठी ई-पेपर. आजचा अंक, मागील अंक संग्रह आणि ताज्या बातम्या वाचा. संपादक: शेख इलियास अब्बास.",
+    "आजचा दैनिक शोध कार्य — जालना डिजिटल मराठी ई-पेपर. आजचा अंक, मागील अंक संग्रह आणि ताज्या बातम्या वाचा.",
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    siteName: CANONICAL_SITE_HOST,
+    url: CANONICAL_SITE_URL,
+    title: "Dainik Shodhkarya - Digital E-Paper",
+    description: "आजचा दैनिक शोध कार्य — सत्याचा शोध... समाजाचा बोध...",
+    images: [
+      {
+        url: "/api/og",
+        width: 800,
+        height: 1050,
+        alt: "दैनिक शोध कार्य ई-पेपर",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Dainik Shodhkarya - Digital E-Paper",
+    description: "आजचा दैनिक शोध कार्य — सत्याचा शोध... समाजाचा बोध...",
+    images: ["/api/og"],
+  },
 };
 
 export default function RootLayout({

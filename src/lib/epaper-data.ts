@@ -43,6 +43,48 @@ export function getTodayIsoIST(): string {
   }).format(new Date());
 }
 
+export const CANONICAL_SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL || "https://www.dailyshodhkarya.com"
+).replace(/\/+$/, "");
+
+export const CANONICAL_SITE_HOST = "www.dailyshodhkarya.com";
+
+export function formatShortEnglishDate(dateStr?: string): string {
+  if (!dateStr) return "";
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr.trim());
+  if (!match) return dateStr;
+  const parsed = new Date(`${match[1]}-${match[2]}-${match[3]}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return dateStr;
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(parsed);
+}
+
+export function getCanonicalReaderUrl(
+  dateStr: string,
+  pageNumber = 1,
+  editionId = "main"
+): string {
+  const safePage = Number.isFinite(pageNumber) && pageNumber >= 1 ? Math.floor(pageNumber) : 1;
+  const params = new URLSearchParams({
+    date: dateStr,
+    edition: editionId || "main",
+    page: String(safePage),
+  });
+  return `${CANONICAL_SITE_URL}/reader?${params.toString()}`;
+}
+
+export function getEditionPreviewStoragePath(
+  publishDate: string,
+  pageNumber = 1
+): string {
+  const safePage = Number.isFinite(pageNumber) && pageNumber >= 1 ? Math.floor(pageNumber) : 1;
+  return `previews/${publishDate}-p${safePage}.jpg`;
+}
+
 export const TODAY_DATE = getTodayIsoIST();
 
 export const NEWSPAPER_INFO = {

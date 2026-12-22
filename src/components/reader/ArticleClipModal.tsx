@@ -3,7 +3,12 @@
 import React, { useState } from "react";
 import { toast } from "sonner";
 import { Check, Copy, Download, Scissors, Share2, X } from "lucide-react";
-import { NEWSPAPER_INFO, toMarathiDigits } from "@/lib/epaper-data";
+import {
+  NEWSPAPER_INFO,
+  formatShortEnglishDate,
+  getCanonicalReaderUrl,
+  toMarathiDigits,
+} from "@/lib/epaper-data";
 
 interface ArticleClipModalProps {
   isOpen: boolean;
@@ -33,10 +38,7 @@ export function ArticleClipModal({
   }
 
   const fileName = `dailyshodhkarya-${dateStr}-p${pageNumber}.png`;
-  const readerPageUrl =
-    typeof window !== "undefined"
-      ? `${window.location.origin}/reader?date=${dateStr}&page=${pageNumber}`
-      : `/reader?date=${dateStr}&page=${pageNumber}`;
+  const readerPageUrl = getCanonicalReaderUrl(dateStr, pageNumber);
 
   const handleDownload = () => {
     const link = document.createElement("a");
@@ -83,10 +85,11 @@ export function ArticleClipModal({
     if (isSharing) return;
     setIsSharing(true);
 
+    const formattedDate = formatShortEnglishDate(dateStr);
     const shareHeadline = title?.trim()
-      ? `${title.trim()} — ${NEWSPAPER_INFO.name}`
-      : `${NEWSPAPER_INFO.name} (${dateStr}, पान ${toMarathiDigits(pageNumber)})`;
-    const shareText = `${shareHeadline}\nई-पेपर लिंक: ${readerPageUrl}`;
+      ? `${title.trim()} — Dainik Shodhkarya (${formattedDate} - Page ${pageNumber})`
+      : `Dainik Shodhkarya - ${formattedDate} - Page ${pageNumber}`;
+    const shareText = `${shareHeadline}\n${readerPageUrl}`;
 
     try {
       if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
