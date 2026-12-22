@@ -92,9 +92,9 @@ function loadLogoImage(src: string): Promise<HTMLImageElement | null> {
 
 /**
  * Crops a percentage-based region directly from a rendered PDF <canvas>
- * onto an offscreen canvas with a clean white branded newspaper footer
- * (centered logo/masthead, formatted date + page number, and website link),
- * and returns a PNG data URL.
+ * onto an offscreen canvas with a clean white branded newspaper header
+ * above the clipped news (centered logo/masthead, formatted date + page number,
+ * and website link), and returns a PNG data URL.
  */
 export async function cropPdfCanvasToPng({
   canvas,
@@ -148,14 +148,14 @@ export async function cropPdfCanvasToPng({
     loadLogoImage(logoUrl),
   ]);
 
-  // Ensure minimum readable card width while scaling footer cleanly for high-DPI crops
+  // Ensure minimum readable card width while scaling top header cleanly for high-DPI crops
   const outWidth = Math.max(sw, 360);
   const scale = Math.max(0.85, Math.min(3.5, outWidth / 560));
-  const footerHeight = Math.max(115, Math.min(420, Math.round(134 * scale)));
+  const headerHeight = Math.max(115, Math.min(420, Math.round(134 * scale)));
 
   const offscreen = document.createElement("canvas");
   offscreen.width = outWidth;
-  offscreen.height = sh + footerHeight;
+  offscreen.height = headerHeight + sh;
 
   const ctx = offscreen.getContext("2d");
   if (!ctx) return null;
@@ -164,31 +164,19 @@ export async function cropPdfCanvasToPng({
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, offscreen.width, offscreen.height);
 
-  // Draw cropped article image at the top (centered if padded to minimum width)
-  const cropX = Math.round((outWidth - sw) / 2);
-  ctx.drawImage(canvas, sx, sy, sw, sh, cropX, 0, sw, sh);
-
-  // White footer area below clipped news
+  // White branded header area above clipped news
   ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, sh, outWidth, footerHeight);
-
-  // Thin top divider line between clipped news and footer
-  ctx.strokeStyle = "#d6d3d1";
-  ctx.lineWidth = Math.max(1, Math.round(scale));
-  ctx.beginPath();
-  ctx.moveTo(0, sh + 0.5);
-  ctx.lineTo(outWidth, sh + 0.5);
-  ctx.stroke();
+  ctx.fillRect(0, 0, outWidth, headerHeight);
 
   const padX = Math.round(20 * scale);
   const maxContentW = Math.max(120, outWidth - padX * 2);
   const centerX = outWidth / 2;
 
-  const topPad = Math.round(footerHeight * 0.1);
-  const logoBandHeight = Math.round(footerHeight * 0.44);
-  const logoCenterY = sh + topPad + logoBandHeight / 2;
+  const topPad = Math.round(headerHeight * 0.1);
+  const logoBandHeight = Math.round(headerHeight * 0.44);
+  const logoCenterY = topPad + logoBandHeight / 2;
 
-  // 1. Centered Logo / Masthead
+  // 1. Centered Logo / Masthead at top
   if (logoImg) {
     const aspect = logoImg.naturalWidth / Math.max(1, logoImg.naturalHeight);
     let drawH = logoBandHeight;
@@ -217,7 +205,7 @@ export async function cropPdfCanvasToPng({
   const metaLine = metaParts.join(" - ");
 
   const metaFontSize = Math.max(12, Math.min(18, Math.round(14 * scale)));
-  const metaY = sh + topPad + logoBandHeight + Math.round(footerHeight * 0.16);
+  const metaY = topPad + logoBandHeight + Math.round(headerHeight * 0.16);
   if (metaLine) {
     ctx.fillStyle = "#44403c";
     ctx.font = `600 ${metaFontSize}px "Noto Sans Devanagari", Arial, sans-serif`;
@@ -226,14 +214,26 @@ export async function cropPdfCanvasToPng({
     ctx.fillText(metaLine, centerX, metaY, maxContentW);
   }
 
-  // 3. Website Link centered at bottom
+  // 3. Website Link centered above divider line
   const siteFontSize = Math.max(12, Math.min(17, Math.round(13.5 * scale)));
-  const siteY = sh + footerHeight - Math.round(footerHeight * 0.14);
+  const siteY = headerHeight - Math.round(headerHeight * 0.14);
   ctx.fillStyle = "#1c1917";
   ctx.font = `700 ${siteFontSize}px Arial, sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(websiteUrl, centerX, siteY, maxContentW);
+
+  // Thin divider line between top branding header and clipped news
+  ctx.strokeStyle = "#d6d3d1";
+  ctx.lineWidth = Math.max(1, Math.round(scale));
+  ctx.beginPath();
+  ctx.moveTo(0, headerHeight - 0.5);
+  ctx.lineTo(outWidth, headerHeight - 0.5);
+  ctx.stroke();
+
+  // Draw cropped article image right below the header (centered if padded to minimum width)
+  const cropX = Math.round((outWidth - sw) / 2);
+  ctx.drawImage(canvas, sx, sy, sw, sh, cropX, headerHeight, sw, sh);
 
   return offscreen.toDataURL("image/png");
 }
