@@ -55,11 +55,25 @@ const EpaperViewer = dynamic(
   }
 );
 
-export function ReaderClientShell() {
+interface ReaderClientShellProps {
+  initialDate?: string;
+  initialPage?: number;
+  initialEdition?: string;
+}
+
+export function ReaderClientShell({
+  initialDate,
+  initialPage,
+  initialEdition,
+}: ReaderClientShellProps) {
   return (
     <ReaderErrorBoundary>
       <Suspense fallback={<ReaderLoadingSkeleton />}>
-        <EpaperViewer />
+        <EpaperViewer
+          initialDate={initialDate}
+          initialPage={initialPage}
+          initialEdition={initialEdition}
+        />
       </Suspense>
     </ReaderErrorBoundary>
   );

@@ -117,16 +117,28 @@ function ZoomToolbarControls({ scale, onResetState }: ZoomToolbarControlsProps) 
   );
 }
 
-export default function EpaperViewer() {
+interface EpaperViewerProps {
+  initialDate?: string;
+  initialPage?: number;
+  initialEdition?: string;
+}
+
+export default function EpaperViewer({
+  initialDate: propDate,
+  initialPage: propPage,
+  initialEdition: propEdition,
+}: EpaperViewerProps = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
   const todayIso = useMemo(() => getTodayIsoIST(), []);
-  const dateParam = searchParams.get("date");
+  const dateParam = searchParams.get("date") ?? propDate ?? null;
   const hasExplicitDate = Boolean(dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam));
   const rawDate = hasExplicitDate ? dateParam! : todayIso;
-  const activeEditionId = searchParams.get("edition") ?? "main";
-  const rawPageParam = Number(searchParams.get("page") ?? "1");
+  const activeEditionId = searchParams.get("edition") ?? propEdition ?? "main";
+  const rawPageParam = Number(
+    searchParams.get("page") ?? (propPage !== undefined ? String(propPage) : "1")
+  );
   const initialPage =
     Number.isFinite(rawPageParam) && rawPageParam >= 1 ? rawPageParam : 1;
 
@@ -140,9 +152,19 @@ export default function EpaperViewer() {
   useEffect(() => {
     const handlePopState = () => {
       const params = new URLSearchParams(window.location.search);
-      const parsed = Number(params.get("page") ?? "1");
-      if (Number.isFinite(parsed) && parsed >= 1) {
-        setActivePage(parsed);
+      const queryPage = Number(params.get("page") ?? "");
+      if (Number.isFinite(queryPage) && queryPage >= 1) {
+        setActivePage(queryPage);
+        return;
+      }
+      const viewMatch = /^\/view\/\d{4}-\d{2}-\d{2}\/(\d+)/.exec(
+        window.location.pathname
+      );
+      if (viewMatch) {
+        const pathPage = Number(viewMatch[1]);
+        if (Number.isFinite(pathPage) && pathPage >= 1) {
+          setActivePage(pathPage);
+        }
       }
     };
     window.addEventListener("popstate", handlePopState);
@@ -388,10 +410,23 @@ export default function EpaperViewer() {
       }
       if (typeof window !== "undefined") {
         const url = new URL(window.location.href);
-        url.searchParams.set("date", activeDate);
-        url.searchParams.set("edition", activeEditionId);
-        url.searchParams.set("page", String(clamped));
-        window.history.replaceState(window.history.state, "", url.toString());
+        if (url.pathname.startsWith("/view/")) {
+          const nextPath = `/view/${activeDate}/${clamped}`;
+          const nextSearch =
+            activeEditionId && activeEditionId !== "main"
+              ? `?edition=${encodeURIComponent(activeEditionId)}`
+              : "";
+          window.history.replaceState(
+            window.history.state,
+            "",
+            `${nextPath}${nextSearch}`
+          );
+        } else {
+          url.searchParams.set("date", activeDate);
+          url.searchParams.set("edition", activeEditionId);
+          url.searchParams.set("page", String(clamped));
+          window.history.replaceState(window.history.state, "", url.toString());
+        }
       }
       setMobileDrawerOpen(false);
     },

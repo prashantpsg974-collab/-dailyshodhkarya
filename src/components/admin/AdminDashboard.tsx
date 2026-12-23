@@ -36,6 +36,7 @@ import {
   SITE_AD_COLUMNS,
   SiteAdRecord,
   extractStoragePathFromUrl,
+  getSupabaseEnv,
 } from "@/lib/supabase/config";
 import {
   NEWSPAPER_INFO,
@@ -43,7 +44,10 @@ import {
   getEditionPreviewStoragePath,
   toMarathiDigits,
 } from "@/lib/epaper-data";
-import { generateAndUploadPageOnePreview } from "@/lib/preview-sync";
+import {
+  generateAllEditionPreviews,
+  generateAndUploadPageOnePreview,
+} from "@/lib/preview-sync";
 
 interface AdminDashboardProps {
   userEmail: string;
@@ -127,6 +131,66 @@ export function AdminDashboard({
 
   const [deleteTarget, setDeleteTarget] = useState<EditionRecord | null>(null);
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
+  const [syncingPreviewEditionId, setSyncingPreviewEditionId] = useState<
+    string | null
+  >(null);
+  const autoSyncedLatestRef = useRef<string | null>(null);
+
+  // Automatically generate missing WhatsApp page previews for latest edition when opening /admin
+  useEffect(() => {
+    const latest = editions[0];
+    if (!latest || autoSyncedLatestRef.current === latest.id) return;
+    const { url: supabaseUrl } = getSupabaseEnv();
+    if (!supabaseUrl) return;
+    autoSyncedLatestRef.current = latest.id;
+
+    const p1Url = `${supabaseUrl.replace(/\/+$/, "")}/storage/v1/object/public/${EPAPERS_BUCKET}/${getEditionPreviewStoragePath(latest.publish_date, 1)}`;
+    let cancelled = false;
+
+    fetch(p1Url, { method: "HEAD", cache: "no-store" })
+      .then((res) => {
+        if (cancelled || res.ok) return;
+        return generateAllEditionPreviews(
+          createClient(),
+          latest.file_url,
+          latest.publish_date,
+          12
+        ).then((count) => {
+          if (!cancelled && count > 0) {
+            toast.success(
+              `${latest.publish_date} साठी ${toMarathiDigits(count)} पानांचे WhatsApp प्रिव्ह्यू तयार झाले!`
+            );
+          }
+        });
+      })
+      .catch(() => undefined);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [editions]);
+
+  const handleSyncEditionPreviews = async (ed: EditionRecord) => {
+    if (syncingPreviewEditionId) return;
+    setSyncingPreviewEditionId(ed.id);
+    try {
+      const count = await generateAllEditionPreviews(
+        createClient(),
+        ed.file_url,
+        ed.publish_date,
+        12
+      );
+      if (count > 0) {
+        toast.success(
+          `${ed.publish_date} साठी ${toMarathiDigits(count)} पानांचे WhatsApp प्रिव्ह्यू अपलोड झाले!`
+        );
+      } else {
+        toast.error("प्रिव्ह्यू इमेज तयार होऊ शकली नाही.");
+      }
+    } finally {
+      setSyncingPreviewEditionId(null);
+    }
+  };
 
   const isSubmitting = uploadStep === "uploading" || uploadStep === "saving";
 
@@ -1184,6 +1248,20 @@ export function AdminDashboard({
                           </td>
                           <td className="whitespace-nowrap py-3.5 pl-4 text-right align-top">
                             <div className="inline-flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => handleSyncEditionPreviews(ed)}
+                                disabled={syncingPreviewEditionId === ed.id}
+                                title="WhatsApp शेअर प्रिव्ह्यू इमेजेस तयार करा"
+                                className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-600 hover:text-white disabled:opacity-60 cursor-pointer"
+                              >
+                                {syncingPreviewEditionId === ed.id ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : (
+                                  <ImageIcon className="h-3.5 w-3.5" />
+                                )}
+                                <span>Preview</span>
+                              </button>
                               <Link
                                 href={`/admin/map/${ed.id}`}
                                 className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-900 transition hover:bg-amber-100"
@@ -1253,7 +1331,20 @@ export function AdminDashboard({
                         </p>
                       )}
 
-                      <div className="mt-3 grid grid-cols-3 gap-2">
+                      <div className="mt-3 grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleSyncEditionPreviews(ed)}
+                          disabled={syncingPreviewEditionId === ed.id}
+                          className="inline-flex items-center justify-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 py-2 text-[11px] font-bold text-emerald-800 disabled:opacity-60 cursor-pointer"
+                        >
+                          {syncingPreviewEditionId === ed.id ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <ImageIcon className="h-3.5 w-3.5" />
+                          )}
+                          <span>Preview</span>
+                        </button>
                         <Link
                           href={`/admin/map/${ed.id}`}
                           className="inline-flex items-center justify-center gap-1 rounded-lg border border-amber-300 bg-amber-50 py-2 text-[11px] font-bold text-amber-900"

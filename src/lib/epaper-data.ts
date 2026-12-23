@@ -68,13 +68,23 @@ export function getCanonicalReaderUrl(
   pageNumber = 1,
   editionId = "main"
 ): string {
-  const safePage = Number.isFinite(pageNumber) && pageNumber >= 1 ? Math.floor(pageNumber) : 1;
-  const params = new URLSearchParams({
-    date: dateStr,
-    edition: editionId || "main",
-    page: String(safePage),
-  });
-  return `${CANONICAL_SITE_URL}/reader?${params.toString()}`;
+  const safePage =
+    Number.isFinite(pageNumber) && pageNumber >= 1 ? Math.floor(pageNumber) : 1;
+  const safeEdition = (editionId || "main").trim() || "main";
+  const basePath = `${CANONICAL_SITE_URL}/view/${dateStr}/${safePage}`;
+  if (safeEdition === "main") {
+    return basePath;
+  }
+  return `${basePath}?edition=${encodeURIComponent(safeEdition)}`;
+}
+
+export function getCanonicalOgImageUrl(
+  dateStr: string,
+  pageNumber = 1
+): string {
+  const safePage =
+    Number.isFinite(pageNumber) && pageNumber >= 1 ? Math.floor(pageNumber) : 1;
+  return `${CANONICAL_SITE_URL}/og/${dateStr}/${safePage}`;
 }
 
 export function getEditionPreviewStoragePath(
