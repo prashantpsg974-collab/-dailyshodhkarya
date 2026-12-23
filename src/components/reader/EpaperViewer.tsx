@@ -44,6 +44,7 @@ import {
   formatShortEnglishDate,
   getCanonicalReaderUrl,
   getEditionByDate,
+  getEditionPreviewStoragePath,
   getTodayIsoIST,
   toMarathiDigits,
 } from "@/lib/epaper-data";
@@ -51,8 +52,10 @@ import { createClient } from "@/lib/supabase/client";
 import {
   EDITION_ARTICLE_COLUMNS,
   EDITION_READER_COLUMNS,
+  EPAPERS_BUCKET,
   EditionArticleRecord,
   EditionRecord,
+  getSupabaseEnv,
   isSupabaseConfigured,
 } from "@/lib/supabase/config";
 import { cropPdfCanvasToPng } from "@/lib/canvas-crop";
@@ -200,7 +203,8 @@ export default function EpaperViewer({
   const [calendarOpen, setCalendarOpen] = useState<boolean>(false);
   const [selectedStory, setSelectedStory] = useState<HeadlineSnippet | null>(null);
   const [enableTextLayer, setEnableTextLayer] = useState<boolean>(false);
-  const [showThumbnails, setShowThumbnails] = useState<boolean>(false);
+  const [showThumbnails, setShowThumbnails] = useState<boolean>(true);
+  const [failedStorageThumbs, setFailedStorageThumbs] = useState<Record<string, boolean>>({});
 
   const [articlesState, setArticlesState] = useState<{
     editionId: string;
@@ -647,128 +651,23 @@ export default function EpaperViewer({
 
   const isZoomed = zoomScale > 1.02;
 
-  const renderPagesThumbnails = () => (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between gap-2 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2">
-        <span className="text-[11px] font-semibold text-stone-600">
-          {showThumbnails ? "थंबनेल प्रीव्ह्यू चालू" : "लो-मेमरी यादी (जलद व हलकी)"}
-        </span>
-        <button
-          type="button"
-          onClick={() => setShowThumbnails((prev) => !prev)}
-          className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-700 transition hover:border-red-400 hover:text-red-700 cursor-pointer"
-        >
-          <ImageIcon className="h-3.5 w-3.5" />
-          <span>{showThumbnails ? "थंबनेल्स लपवा" : "थंबनेल्स लोड करा"}</span>
-        </button>
-      </div>
-
-      {showThumbnails ? (
-        <Document
-          file={pdfSource}
-          options={documentOptions}
-          loading={
-            <div className="grid grid-cols-2 gap-3">
-              {pageNumbers.map((n) => (
-                <div
-                  key={n}
-                  className="aspect-[2/3] animate-pulse rounded-xl bg-stone-200"
-                />
-              ))}
-            </div>
-          }
-          error={
-            <p className="py-6 text-center text-xs font-semibold text-stone-500">
-              थंबनेल्स लोड करण्यात अडचण आली.
-            </p>
-          }
-        >
-          <div className="grid grid-cols-2 gap-3">
-            {pageNumbers.map((pageNum) => {
-              const isActive = pageNum === clampedPage;
-              const meta = edition.pages[pageNum - 1];
-              return (
-                <button
-                  key={pageNum}
-                  type="button"
-                  onClick={() => goToPage(pageNum)}
-                  className={`group overflow-hidden rounded-xl border text-left transition cursor-pointer ${
-                    isActive
-                      ? "border-red-600 bg-red-50/40 ring-2 ring-red-200"
-                      : "border-stone-200 bg-stone-50/60 hover:border-red-300"
-                  }`}
-                >
-                  <div className="relative flex aspect-[2/3] w-full items-center justify-center overflow-hidden bg-[#fbf8f3]">
-                    <Page
-                      pageNumber={pageNum}
-                      width={108}
-                      devicePixelRatio={1}
-                      renderTextLayer={false}
-                      renderAnnotationLayer={false}
-                      loading={
-                        <div className="h-full w-full animate-pulse bg-stone-100" />
-                      }
-                    />
-                    <span
-                      className={`absolute left-1.5 top-1.5 rounded-md px-2 py-0.5 text-[11px] font-extrabold ${
-                        isActive
-                          ? "bg-red-700 text-white"
-                          : "bg-stone-900/85 text-white"
-                      }`}
-                    >
-                      P{pageNum}
-                    </span>
-                  </div>
-                  <div className="p-2">
-                    <p className="truncate text-xs font-bold text-stone-900">
-                      {meta ? meta.title : `पान ${toMarathiDigits(pageNum)}`}
-                    </p>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </Document>
-      ) : (
-        <div className="grid grid-cols-2 gap-2.5">
-          {pageNumbers.map((pageNum) => {
-            const isActive = pageNum === clampedPage;
-            const meta = edition.pages[pageNum - 1];
-            return (
-              <button
-                key={pageNum}
-                type="button"
-                onClick={() => goToPage(pageNum)}
-                className={`flex flex-col justify-between rounded-xl border p-3 text-left transition cursor-pointer ${
-                  isActive
-                    ? "border-red-600 bg-red-50/70 ring-2 ring-red-200"
-                    : "border-stone-200 bg-stone-50/70 hover:border-red-300 hover:bg-white"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={`rounded-md px-2 py-0.5 text-[11px] font-extrabold ${
-                      isActive
-                        ? "bg-red-700 text-white"
-                        : "bg-stone-900 text-white"
-                    }`}
-                  >
-                    P{pageNum}
-                  </span>
-                  <span className="text-[11px] font-semibold text-stone-500">
-                    पान {toMarathiDigits(pageNum)}
-                  </span>
-                </div>
-                <p className="mt-2 text-xs font-bold leading-snug text-stone-900">
-                  {meta ? meta.title : `दैनिक शोध कार्य • पान ${toMarathiDigits(pageNum)}`}
-                </p>
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
+  const thumbnailPanelProps = {
+    showThumbnails,
+    onToggleThumbnails: () => setShowThumbnails((prev) => !prev),
+    pdfSource,
+    documentOptions,
+    pageNumbers,
+    clampedPage,
+    pagesMeta: edition.pages,
+    remotePublishDate: remoteEdition?.publish_date ?? null,
+    customFileName,
+    failedStorageThumbs,
+    onThumbError: (thumbKey: string) =>
+      setFailedStorageThumbs((prev) =>
+        prev[thumbKey] ? prev : { ...prev, [thumbKey]: true }
+      ),
+    onSelectPage: goToPage,
+  };
 
   const renderMostReadList = () => (
     <div className="space-y-3">
@@ -1445,9 +1344,11 @@ export default function EpaperViewer({
                   </div>
 
                   <div className="max-h-[600px] overflow-y-auto p-4">
-                    {activeTab === "pages"
-                      ? renderPagesThumbnails()
-                      : renderMostReadList()}
+                    {activeTab === "pages" ? (
+                      <PagesThumbnailsPanel {...thumbnailPanelProps} />
+                    ) : (
+                      renderMostReadList()
+                    )}
                   </div>
                 </div>
 
@@ -1489,7 +1390,9 @@ export default function EpaperViewer({
               </div>
               <div className="p-4">
                 {activeTab === "pages"
-                  ? !mobileDrawerOpen && renderPagesThumbnails()
+                  ? !mobileDrawerOpen && (
+                      <PagesThumbnailsPanel {...thumbnailPanelProps} />
+                    )
                   : renderMostReadList()}
               </div>
             </div>
@@ -1570,9 +1473,11 @@ export default function EpaperViewer({
                   </button>
                 </div>
                 <div className="max-h-[62vh] overflow-y-auto p-4">
-                  {activeTab === "pages"
-                    ? renderPagesThumbnails()
-                    : renderMostReadList()}
+                  {activeTab === "pages" ? (
+                    <PagesThumbnailsPanel {...thumbnailPanelProps} />
+                  ) : (
+                    renderMostReadList()
+                  )}
                 </div>
               </motion.div>
             </motion.div>
@@ -1663,5 +1568,205 @@ export default function EpaperViewer({
         />
       </div>
     </TransformWrapper>
+  );
+}
+
+interface PagesThumbnailsPanelProps {
+  showThumbnails: boolean;
+  onToggleThumbnails: () => void;
+  pdfSource: string;
+  documentOptions: {
+    cMapUrl: string;
+    cMapPacked: boolean;
+    standardFontDataUrl: string;
+  };
+  pageNumbers: number[];
+  clampedPage: number;
+  pagesMeta: { title: string }[];
+  remotePublishDate: string | null;
+  customFileName: string | null;
+  failedStorageThumbs: Record<string, boolean>;
+  onThumbError: (thumbKey: string) => void;
+  onSelectPage: (pageNum: number) => void;
+}
+
+function PagesThumbnailsPanel({
+  showThumbnails,
+  onToggleThumbnails,
+  pdfSource,
+  documentOptions,
+  pageNumbers,
+  clampedPage,
+  pagesMeta,
+  remotePublishDate,
+  customFileName,
+  failedStorageThumbs,
+  onThumbError,
+  onSelectPage,
+}: PagesThumbnailsPanelProps) {
+  const supabaseUrl = getSupabaseEnv()?.url ?? null;
+  const canTryStorageThumb = (pageNum: number) =>
+    Boolean(
+      remotePublishDate &&
+        supabaseUrl &&
+        !customFileName &&
+        !failedStorageThumbs[`${pdfSource}::${pageNum}`]
+    );
+  const needsPdfThumbFallback = pageNumbers.some((n) => !canTryStorageThumb(n));
+
+  const thumbnailGrid = (
+    <div className="grid grid-cols-2 gap-3">
+      {pageNumbers.map((pageNum) => {
+        const isActive = pageNum === clampedPage;
+        const meta = pagesMeta[pageNum - 1];
+        const thumbKey = `${pdfSource}::${pageNum}`;
+        const storageUrl =
+          canTryStorageThumb(pageNum) && remotePublishDate && supabaseUrl
+            ? `${supabaseUrl}/storage/v1/object/public/${EPAPERS_BUCKET}/${getEditionPreviewStoragePath(
+                remotePublishDate,
+                pageNum
+              )}`
+            : null;
+
+        return (
+          <button
+            key={pageNum}
+            type="button"
+            onClick={() => onSelectPage(pageNum)}
+            className={`group overflow-hidden rounded-xl border text-left transition cursor-pointer ${
+              isActive
+                ? "border-red-600 bg-red-50/40 ring-2 ring-red-200"
+                : "border-stone-200 bg-stone-50/60 hover:border-red-300"
+            }`}
+          >
+            <div className="relative flex aspect-[2/3] w-full items-center justify-center overflow-hidden bg-[#fbf8f3]">
+              {storageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={storageUrl}
+                  alt={`दैनिक शोध कार्य • पान ${toMarathiDigits(pageNum)}`}
+                  loading="lazy"
+                  decoding="async"
+                  onError={() => onThumbError(thumbKey)}
+                  className="h-full w-full object-cover object-top transition duration-200 group-hover:scale-[1.02]"
+                />
+              ) : (
+                <Page
+                  pageNumber={pageNum}
+                  width={130}
+                  devicePixelRatio={1}
+                  renderTextLayer={false}
+                  renderAnnotationLayer={false}
+                  className="flex h-full w-full items-start justify-center [&>canvas]:!h-auto [&>canvas]:!w-full"
+                  loading={
+                    <div className="h-full w-full animate-pulse bg-stone-100" />
+                  }
+                />
+              )}
+              <span
+                className={`absolute left-1.5 top-1.5 rounded-md px-2 py-0.5 text-[11px] font-extrabold shadow-sm ${
+                  isActive
+                    ? "bg-red-700 text-white"
+                    : "bg-stone-900/85 text-white"
+                }`}
+              >
+                P{pageNum}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-1.5 p-2">
+              <p className="truncate text-xs font-bold text-stone-900">
+                {meta ? meta.title : `पान ${toMarathiDigits(pageNum)}`}
+              </p>
+              <span className="shrink-0 text-[10px] font-semibold text-stone-500">
+                पान {toMarathiDigits(pageNum)}
+              </span>
+            </div>
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-2 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2">
+        <span className="text-[11px] font-semibold text-stone-600">
+          {showThumbnails ? "पान थंबनेल प्रीव्ह्यू चालू" : "लो-मेमरी यादी (जलद व हलकी)"}
+        </span>
+        <button
+          type="button"
+          onClick={onToggleThumbnails}
+          className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[11px] font-bold text-stone-700 transition hover:border-red-400 hover:text-red-700 cursor-pointer"
+        >
+          <ImageIcon className="h-3.5 w-3.5" />
+          <span>{showThumbnails ? "थंबनेल्स लपवा" : "थंबनेल्स लोड करा"}</span>
+        </button>
+      </div>
+
+      {showThumbnails ? (
+        needsPdfThumbFallback ? (
+          <Document
+            file={pdfSource}
+            options={documentOptions}
+            loading={
+              <div className="grid grid-cols-2 gap-3">
+                {pageNumbers.map((n) => (
+                  <div
+                    key={n}
+                    className="aspect-[2/3] animate-pulse rounded-xl bg-stone-200"
+                  />
+                ))}
+              </div>
+            }
+            error={
+              <p className="py-6 text-center text-xs font-semibold text-stone-500">
+                थंबनेल्स लोड करण्यात अडचण आली.
+              </p>
+            }
+          >
+            {thumbnailGrid}
+          </Document>
+        ) : (
+          thumbnailGrid
+        )
+      ) : (
+        <div className="grid grid-cols-2 gap-2.5">
+          {pageNumbers.map((pageNum) => {
+            const isActive = pageNum === clampedPage;
+            const meta = pagesMeta[pageNum - 1];
+            return (
+              <button
+                key={pageNum}
+                type="button"
+                onClick={() => onSelectPage(pageNum)}
+                className={`flex flex-col justify-between rounded-xl border p-3 text-left transition cursor-pointer ${
+                  isActive
+                    ? "border-red-600 bg-red-50/70 ring-2 ring-red-200"
+                    : "border-stone-200 bg-stone-50/70 hover:border-red-300 hover:bg-white"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={`rounded-md px-2 py-0.5 text-[11px] font-extrabold ${
+                      isActive
+                        ? "bg-red-700 text-white"
+                        : "bg-stone-900 text-white"
+                    }`}
+                  >
+                    P{pageNum}
+                  </span>
+                  <span className="text-[11px] font-semibold text-stone-500">
+                    पान {toMarathiDigits(pageNum)}
+                  </span>
+                </div>
+                <p className="mt-2 text-xs font-bold leading-snug text-stone-900">
+                  {meta ? meta.title : `दैनिक शोध कार्य • पान ${toMarathiDigits(pageNum)}`}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }
