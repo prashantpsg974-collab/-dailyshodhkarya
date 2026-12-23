@@ -105,10 +105,10 @@ export function SiteFooter({ latestDate }: SiteFooterProps) {
             </span>{" "}
             • Mob:{" "}
             <a
-              href="tel:922139921"
+              href="tel:9022139921"
               className="font-semibold text-stone-300 hover:text-white transition"
             >
-              922139921
+              9022139921
             </a>
           </p>
           <p>जालना ई-पेपर पोर्टल</p>
