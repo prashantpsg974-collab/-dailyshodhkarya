@@ -66,11 +66,11 @@ export function getPublicPagePreviewUrl(
   return `${supabaseUrl.replace(/\/+$/, "")}/storage/v1/object/public/${EPAPERS_BUCKET}/${storagePath}`;
 }
 
-async function tryFetchUploadedPagePreview(
+async function tryFetchUploadedPagePreviewDataUrl(
   supabaseUrl: string,
   publishDate: string,
   pageNumber: number
-): Promise<{ buffer: ArrayBuffer; contentType: string } | null> {
+): Promise<string | null> {
   const publicUrl = getPublicPagePreviewUrl(
     supabaseUrl,
     publishDate,
@@ -89,7 +89,7 @@ async function tryFetchUploadedPagePreview(
     if (!contentType.startsWith("image/")) return null;
     const buffer = await res.arrayBuffer();
     if (buffer.byteLength < 1024) return null;
-    return { buffer, contentType };
+    return `data:${contentType};base64,${Buffer.from(buffer).toString("base64")}`;
   } catch {
     return null;
   }
@@ -106,6 +106,7 @@ export async function buildOgImageResponse(
     rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : getTodayIsoIST();
   let edition: EditionRecord | null = null;
   let briefs: NewsBriefRecord[] = [];
+  let pagePreviewDataUrl: string | null = null;
 
   if (isSupabaseConfigured()) {
     try {
@@ -133,32 +134,74 @@ export async function buildOgImageResponse(
       }
 
       if (supabaseUrl) {
-        const directPreview = await tryFetchUploadedPagePreview(
+        pagePreviewDataUrl = await tryFetchUploadedPagePreviewDataUrl(
           supabaseUrl,
           targetDate,
           pageNumber
         );
-        if (directPreview) {
-          return new NextResponse(directPreview.buffer, {
-            status: 200,
-            headers: {
-              "Content-Type": directPreview.contentType,
-              "Content-Length": String(directPreview.buffer.byteLength),
-              "Cache-Control":
-                "public, max-age=300, s-maxage=300, stale-while-revalidate=3600",
-            },
-          });
-        }
       }
 
-      const { data: briefRows } = await supabase
-        .from("news_briefs")
-        .select(NEWS_BRIEF_COLUMNS)
-        .order("published_at", { ascending: false })
-        .limit(4);
-      briefs = (briefRows as NewsBriefRecord[] | null) ?? [];
+      if (!pagePreviewDataUrl) {
+        const { data: briefRows } = await supabase
+          .from("news_briefs")
+          .select(NEWS_BRIEF_COLUMNS)
+          .order("published_at", { ascending: false })
+          .limit(3);
+        briefs = (briefRows as NewsBriefRecord[] | null) ?? [];
+      }
     } catch {
       // Fall back cleanly to generated newspaper front-page card
+    }
+  }
+
+  const toBufferedPngResponse = async (imgResp: ImageResponse) => {
+    const pngBuffer = await imgResp.arrayBuffer();
+    return new NextResponse(pngBuffer, {
+      status: 200,
+      headers: {
+        "Content-Type": "image/png",
+        "Content-Length": String(pngBuffer.byteLength),
+        "Cache-Control":
+          "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
+      },
+    });
+  };
+
+  // If real newspaper page image exists in Supabase Storage, frame top fold cleanly at 800x600 (4:3)
+  if (pagePreviewDataUrl) {
+    try {
+      const pageCard = new ImageResponse(
+        (
+          <div
+            style={{
+              width: "100%",
+              height: "100%",
+              display: "flex",
+              backgroundColor: "#ffffff",
+              overflow: "hidden",
+            }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={pagePreviewDataUrl}
+              alt="Dainik Shodhkarya"
+              style={{
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+                objectPosition: "top center",
+              }}
+            />
+          </div>
+        ),
+        {
+          width: 800,
+          height: 600,
+        }
+      );
+      return await toBufferedPngResponse(pageCard);
+    } catch {
+      // Fall through to generated newspaper card
     }
   }
 
@@ -179,7 +222,7 @@ export async function buildOgImageResponse(
       : `Dainik Shodhkarya E-Paper - ${formattedDate}`;
 
     const columnItems = canRenderDevanagari
-      ? briefs.slice(1, 4).map((b) => b.title)
+      ? briefs.slice(1, 3).map((b) => b.title)
       : [];
 
     return new ImageResponse(
@@ -191,8 +234,8 @@ export async function buildOgImageResponse(
             display: "flex",
             flexDirection: "column",
             backgroundColor: "#fdfbf7",
-            border: "10px solid #e7e5e4",
-            padding: "24px",
+            border: "8px solid #e7e5e4",
+            padding: "18px 22px",
             fontFamily: canRenderDevanagari
               ? "NotoSansDevanagari, sans-serif"
               : "sans-serif",
@@ -201,7 +244,7 @@ export async function buildOgImageResponse(
           <div
             style={{
               width: "100%",
-              height: "10px",
+              height: "8px",
               backgroundColor: "#b91c1c",
               display: "flex",
             }}
@@ -214,8 +257,8 @@ export async function buildOgImageResponse(
               alignItems: "center",
               justifyContent: "center",
               backgroundColor: "#ffffff",
-              padding: "16px 20px 10px",
-              borderBottom: "3px solid #1c1917",
+              padding: "10px 16px 8px",
+              borderBottom: "2px solid #1c1917",
             }}
           >
             {logoDataUrl ? (
@@ -224,7 +267,7 @@ export async function buildOgImageResponse(
                 src={logoDataUrl}
                 alt="Dainik Shodhkarya"
                 style={{
-                  height: "148px",
+                  height: "112px",
                   width: "auto",
                   objectFit: "contain",
                 }}
@@ -232,7 +275,7 @@ export async function buildOgImageResponse(
             ) : (
               <div
                 style={{
-                  fontSize: "52px",
+                  fontSize: "44px",
                   fontWeight: 800,
                   color: "#b91c1c",
                   display: "flex",
@@ -244,17 +287,17 @@ export async function buildOgImageResponse(
 
             <div
               style={{
-                marginTop: "12px",
+                marginTop: "8px",
                 width: "100%",
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
                 backgroundColor: "#1c1917",
                 color: "#ffffff",
-                padding: "10px 18px",
-                fontSize: "20px",
+                padding: "7px 16px",
+                fontSize: "17px",
                 fontWeight: 700,
-                borderRadius: "6px",
+                borderRadius: "5px",
               }}
             >
               <span>{formattedDate}</span>
@@ -265,21 +308,21 @@ export async function buildOgImageResponse(
 
           <div
             style={{
-              marginTop: "18px",
+              marginTop: "12px",
               display: "flex",
               flexDirection: "column",
               backgroundColor: "#7f1d1d",
               color: "#ffffff",
-              padding: "20px 22px",
-              borderRadius: "8px",
+              padding: "14px 18px",
+              borderRadius: "7px",
             }}
           >
             <div
               style={{
-                fontSize: "16px",
+                fontSize: "14px",
                 color: "#fde68a",
                 fontWeight: 700,
-                marginBottom: "6px",
+                marginBottom: "4px",
                 display: "flex",
               }}
             >
@@ -287,9 +330,9 @@ export async function buildOgImageResponse(
             </div>
             <div
               style={{
-                fontSize: "30px",
+                fontSize: "24px",
                 fontWeight: 800,
-                lineHeight: 1.3,
+                lineHeight: 1.25,
                 display: "flex",
               }}
             >
@@ -299,10 +342,10 @@ export async function buildOgImageResponse(
 
           <div
             style={{
-              marginTop: "18px",
+              marginTop: "12px",
               flex: 1,
               display: "flex",
-              gap: "16px",
+              gap: "14px",
             }}
           >
             <div
@@ -312,8 +355,8 @@ export async function buildOgImageResponse(
                 flexDirection: "column",
                 backgroundColor: "#ffffff",
                 border: "2px solid #d6d3d1",
-                borderRadius: "8px",
-                padding: "18px",
+                borderRadius: "7px",
+                padding: "14px",
                 justifyContent: "space-between",
               }}
             >
@@ -321,12 +364,12 @@ export async function buildOgImageResponse(
                 style={{
                   display: "flex",
                   flexDirection: "column",
-                  gap: "12px",
+                  gap: "8px",
                 }}
               >
                 <div
                   style={{
-                    fontSize: "22px",
+                    fontSize: "18px",
                     fontWeight: 800,
                     color: "#1c1917",
                     display: "flex",
@@ -343,12 +386,12 @@ export async function buildOgImageResponse(
                       key={idx}
                       style={{
                         display: "flex",
-                        paddingTop: "10px",
+                        paddingTop: "7px",
                         borderTop: "1px solid #e7e5e4",
-                        fontSize: "20px",
+                        fontSize: "17px",
                         fontWeight: 600,
                         color: "#292524",
-                        lineHeight: 1.35,
+                        lineHeight: 1.3,
                       }}
                     >
                       {`• ${headline}`}
@@ -359,42 +402,24 @@ export async function buildOgImageResponse(
                     style={{
                       display: "flex",
                       flexDirection: "column",
-                      gap: "14px",
-                      marginTop: "8px",
+                      gap: "10px",
+                      marginTop: "4px",
                     }}
                   >
                     <div
                       style={{
-                        height: "24px",
-                        width: "95%",
+                        height: "18px",
+                        width: "94%",
                         backgroundColor: "#e7e5e4",
                         borderRadius: "4px",
                       }}
                     />
                     <div
                       style={{
-                        height: "24px",
-                        width: "88%",
+                        height: "18px",
+                        width: "84%",
                         backgroundColor: "#e7e5e4",
                         borderRadius: "4px",
-                      }}
-                    />
-                    <div
-                      style={{
-                        height: "24px",
-                        width: "92%",
-                        backgroundColor: "#f5f5f4",
-                        borderRadius: "4px",
-                      }}
-                    />
-                    <div
-                      style={{
-                        height: "150px",
-                        width: "100%",
-                        backgroundColor: "#f5f5f4",
-                        border: "1px dashed #d6d3d1",
-                        borderRadius: "6px",
-                        marginTop: "8px",
                       }}
                     />
                   </div>
@@ -407,8 +432,8 @@ export async function buildOgImageResponse(
                   justifyContent: "space-between",
                   alignItems: "center",
                   borderTop: "2px solid #e7e5e4",
-                  paddingTop: "12px",
-                  fontSize: "18px",
+                  paddingTop: "8px",
+                  fontSize: "15px",
                   color: "#57534e",
                   fontWeight: 700,
                 }}
@@ -423,87 +448,57 @@ export async function buildOgImageResponse(
                 flex: 1,
                 display: "flex",
                 flexDirection: "column",
-                gap: "14px",
+                justifyContent: "center",
+                alignItems: "center",
+                backgroundColor: "#fef2f2",
+                border: "2px solid #fecaca",
+                borderRadius: "7px",
+                padding: "14px",
+                textAlign: "center",
               }}
             >
               <div
                 style={{
-                  flex: 1,
+                  fontSize: "15px",
+                  fontWeight: 800,
+                  color: "#991b1b",
                   display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "center",
-                  alignItems: "center",
-                  backgroundColor: "#fef2f2",
-                  border: "2px solid #fecaca",
-                  borderRadius: "8px",
-                  padding: "16px",
-                  textAlign: "center",
                 }}
               >
-                <div
-                  style={{
-                    fontSize: "18px",
-                    fontWeight: 800,
-                    color: "#991b1b",
-                    display: "flex",
-                  }}
-                >
-                  DIGITAL EDITION
-                </div>
-                <div
-                  style={{
-                    marginTop: "10px",
-                    fontSize: "40px",
-                    fontWeight: 800,
-                    color: "#1c1917",
-                    display: "flex",
-                  }}
-                >
-                  {`P${pageNumber}`}
-                </div>
-                <div
-                  style={{
-                    marginTop: "8px",
-                    fontSize: "18px",
-                    fontWeight: 700,
-                    color: "#44403c",
-                    display: "flex",
-                  }}
-                >
-                  {formattedDate}
-                </div>
+                DIGITAL EDITION
               </div>
-
               <div
                 style={{
-                  height: "140px",
+                  marginTop: "6px",
+                  fontSize: "34px",
+                  fontWeight: 800,
+                  color: "#1c1917",
                   display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "center",
-                  alignItems: "center",
-                  backgroundColor: "#1c1917",
-                  color: "#ffffff",
-                  borderRadius: "8px",
-                  padding: "14px",
-                  textAlign: "center",
                 }}
               >
-                <div
-                  style={{ fontSize: "16px", color: "#d6d3d1", display: "flex" }}
-                >
-                  READ ONLINE AT
-                </div>
-                <div
-                  style={{
-                    marginTop: "6px",
-                    fontSize: "18px",
-                    fontWeight: 800,
-                    color: "#fbbf24",
-                    display: "flex",
-                  }}
-                >
-                  {CANONICAL_SITE_HOST}
-                </div>
+                {`P${pageNumber}`}
+              </div>
+              <div
+                style={{
+                  marginTop: "6px",
+                  fontSize: "15px",
+                  fontWeight: 700,
+                  color: "#44403c",
+                  display: "flex",
+                }}
+              >
+                {formattedDate}
+              </div>
+              <div
+                style={{
+                  marginTop: "10px",
+                  fontSize: "14px",
+                  fontWeight: 800,
+                  color: "#b91c1c",
+                  display: "flex",
+                }}
+              >
+                {CANONICAL_SITE_HOST}
               </div>
             </div>
           </div>
@@ -511,7 +506,7 @@ export async function buildOgImageResponse(
       ),
       {
         width: 800,
-        height: 1050,
+        height: 600,
         fonts:
           canRenderDevanagari && devanagariFont
             ? [
@@ -525,19 +520,6 @@ export async function buildOgImageResponse(
             : undefined,
       }
     );
-  };
-
-  const toBufferedPngResponse = async (imgResp: ImageResponse) => {
-    const pngBuffer = await imgResp.arrayBuffer();
-    return new NextResponse(pngBuffer, {
-      status: 200,
-      headers: {
-        "Content-Type": "image/png",
-        "Content-Length": String(pngBuffer.byteLength),
-        "Cache-Control":
-          "public, max-age=300, s-maxage=300, stale-while-revalidate=3600",
-      },
-    });
   };
 
   try {
