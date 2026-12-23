@@ -2,34 +2,43 @@
 
 import React, { useEffect, useState } from "react";
 import { Users } from "lucide-react";
+import { getTodayIsoIST } from "@/lib/epaper-data";
 
-const SESSION_KEY = "visited_dailyshodhkarya";
+interface VisitorCounts {
+  today: number;
+  total: number;
+}
 
 export function VisitorCounter() {
-  const [count, setCount] = useState<number | null>(null);
+  const [counts, setCounts] = useState<VisitorCounts | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    const sessionKey = `visited_dailyshodhkarya_${getTodayIsoIST()}`;
 
-    const loadVisitorCount = async () => {
-      let alreadyVisited = false;
+    const loadVisitorCounts = async () => {
+      let alreadyVisitedToday = false;
       try {
-        alreadyVisited = window.sessionStorage.getItem(SESSION_KEY) === "1";
+        alreadyVisitedToday = window.sessionStorage.getItem(sessionKey) === "1";
       } catch {
-        alreadyVisited = false;
+        alreadyVisitedToday = false;
       }
 
       try {
         const res = await fetch("/api/visitors", {
-          method: alreadyVisited ? "GET" : "POST",
+          method: alreadyVisitedToday ? "GET" : "POST",
           cache: "no-store",
         });
         if (!res.ok) return;
 
-        const payload = (await res.json()) as { count?: number | null };
-        if (!alreadyVisited) {
+        const payload = (await res.json()) as {
+          total?: number | null;
+          today?: number | null;
+        };
+
+        if (!alreadyVisitedToday) {
           try {
-            window.sessionStorage.setItem(SESSION_KEY, "1");
+            window.sessionStorage.setItem(sessionKey, "1");
           } catch {
             // Ignore storage restriction in strict privacy modes
           }
@@ -37,18 +46,22 @@ export function VisitorCounter() {
 
         if (
           !cancelled &&
-          typeof payload.count === "number" &&
-          Number.isFinite(payload.count) &&
-          payload.count > 0
+          typeof payload.total === "number" &&
+          Number.isFinite(payload.total) &&
+          typeof payload.today === "number" &&
+          Number.isFinite(payload.today)
         ) {
-          setCount(payload.count);
+          setCounts({
+            today: payload.today,
+            total: payload.total,
+          });
         }
       } catch {
         // Silently ignore network errors so footer never breaks
       }
     };
 
-    void loadVisitorCount();
+    void loadVisitorCounts();
 
     return () => {
       cancelled = true;
@@ -57,20 +70,29 @@ export function VisitorCounter() {
 
   return (
     <div className="mt-4 flex min-h-[30px] items-center justify-center">
-      {count !== null ? (
-        <div className="inline-flex items-center gap-2 rounded-full border border-stone-800 bg-stone-950/70 px-3.5 py-1 text-xs font-semibold text-stone-300 shadow-xs">
-          <Users className="h-3.5 w-3.5 text-red-400" aria-hidden="true" />
+      {counts !== null ? (
+        <div className="inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 rounded-full border border-stone-800 bg-stone-950/70 px-4 py-1 text-xs font-semibold text-stone-300 shadow-xs">
+          <Users className="h-3.5 w-3.5 shrink-0 text-red-400" aria-hidden="true" />
           <span>
-            एकूण वाचक (Total Visitors):{" "}
+            आजचे वाचक:{" "}
             <strong className="font-mono font-bold text-white">
-              {count.toLocaleString("en-IN")}
+              {counts.today.toLocaleString("en-IN")}
+            </strong>
+          </span>
+          <span className="text-stone-600" aria-hidden="true">
+            |
+          </span>
+          <span>
+            एकूण वाचक:{" "}
+            <strong className="font-mono font-bold text-white">
+              {counts.total.toLocaleString("en-IN")}
             </strong>
           </span>
         </div>
       ) : (
         <div
           aria-hidden="true"
-          className="h-[26px] w-48 animate-pulse rounded-full bg-stone-800/70"
+          className="h-[26px] w-64 animate-pulse rounded-full bg-stone-800/70"
         />
       )}
     </div>
