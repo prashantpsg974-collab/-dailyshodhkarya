@@ -98,6 +98,19 @@ export function SiteFooter({ latestDate }: SiteFooterProps) {
 
         <div className="mt-8 flex flex-col items-center justify-between gap-2 border-t border-stone-800 pt-6 text-xs text-stone-500 sm:flex-row">
           <p>© २०२६ {NEWSPAPER_INFO.name}. सर्व हक्क राखीव.</p>
+          <p>
+            Developed by{" "}
+            <span className="font-semibold text-stone-300">
+              Prashant Gaikwad
+            </span>{" "}
+            • Mob:{" "}
+            <a
+              href="tel:922139921"
+              className="font-semibold text-stone-300 hover:text-white transition"
+            >
+              922139921
+            </a>
+          </p>
           <p>जालना ई-पेपर पोर्टल</p>
         </div>
 
