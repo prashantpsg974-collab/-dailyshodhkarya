@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import { Noto_Sans_Devanagari, Noto_Serif_Devanagari } from "next/font/google";
 import { Toaster } from "sonner";
-import { CANONICAL_SITE_HOST, CANONICAL_SITE_URL } from "@/lib/epaper-data";
+import { CANONICAL_SITE_URL } from "@/lib/epaper-data";
 import "./globals.css";
 
 const notoSans = Noto_Sans_Devanagari({
@@ -18,7 +18,7 @@ const notoSerif = Noto_Serif_Devanagari({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(CANONICAL_SITE_URL),
+  metadataBase: new URL("https://www.dailyshodhkarya.com"),
   title: "दैनिक शोध कार्य | ई-पेपर जालना — सत्याचा शोध... समाजाचा बोध...",
   description:
     "आजचा दैनिक शोध कार्य — जालना डिजिटल मराठी ई-पेपर. आजचा अंक, मागील अंक संग्रह आणि ताज्या बातम्या वाचा.",
@@ -27,24 +27,24 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    siteName: CANONICAL_SITE_HOST,
+    siteName: `दैनिक शोध कार्य | Dainik Shodhkarya`,
     url: CANONICAL_SITE_URL,
-    title: "Dainik Shodhkarya - Digital E-Paper",
+    title: "दैनिक शोध कार्य | Dainik Shodhkarya - Digital E-Paper",
     description: "आजचा दैनिक शोध कार्य — सत्याचा शोध... समाजाचा बोध...",
     images: [
       {
-        url: "/api/og",
-        width: 800,
-        height: 600,
-        alt: "दैनिक शोध कार्य ई-पेपर",
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: "Dainik Shodhkarya ePaper",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Dainik Shodhkarya - Digital E-Paper",
+    title: "दैनिक शोध कार्य | Dainik Shodhkarya - Digital E-Paper",
     description: "आजचा दैनिक शोध कार्य — सत्याचा शोध... समाजाचा बोध...",
-    images: ["/api/og"],
+    images: ["/opengraph-image"],
   },
 };
 

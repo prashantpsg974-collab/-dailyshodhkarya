@@ -235,20 +235,20 @@ export async function buildOgImageResponse(
     });
   };
 
-  // If full newspaper page preview exists in Supabase Storage, crop top fold cleanly at 800x600 (y = 0)
+  // If full newspaper page preview exists in Supabase Storage, crop top fold cleanly at 1200x630 (y = 0)
   if (pagePreviewImage) {
     try {
-      const natW = pagePreviewImage.width ?? 800;
-      const natH = pagePreviewImage.height ?? 1200;
-      const drawWidth = 800;
-      const drawHeight = Math.max(600, Math.round((drawWidth * natH) / natW));
+      const natW = pagePreviewImage.width ?? 1200;
+      const natH = pagePreviewImage.height ?? 1800;
+      const drawWidth = 1200;
+      const drawHeight = Math.max(630, Math.round((drawWidth * natH) / natW));
 
       const pageCard = new ImageResponse(
         (
           <div
             style={{
-              width: "800px",
-              height: "600px",
+              width: "1200px",
+              height: "630px",
               display: "flex",
               alignItems: "flex-start",
               justifyContent: "center",
@@ -259,7 +259,7 @@ export async function buildOgImageResponse(
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={pagePreviewImage.dataUrl}
-              alt="Dainik Shodhkarya"
+              alt="Dainik Shodhkarya ePaper"
               width={drawWidth}
               height={drawHeight}
               style={{
@@ -270,8 +270,8 @@ export async function buildOgImageResponse(
           </div>
         ),
         {
-          width: 800,
-          height: 600,
+          width: 1200,
+          height: 630,
         }
       );
       return await toBufferedPngResponse(pageCard);
@@ -581,8 +581,8 @@ export async function buildOgImageResponse(
         </div>
       ),
       {
-        width: 800,
-        height: 600,
+        width: 1200,
+        height: 630,
         fonts:
           canRenderDevanagari && devanagariFont
             ? [

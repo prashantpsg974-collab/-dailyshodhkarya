@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import {
-  CANONICAL_SITE_HOST,
   CANONICAL_SITE_URL,
   formatShortEnglishDate,
   getCanonicalOgImageUrl,
@@ -87,43 +86,55 @@ export async function buildEditionMetadata({
   }
 
   const formattedDate = formatShortEnglishDate(resolvedDate);
-  const title = `Dainik Shodhkarya - ${formattedDate} - Page ${pageNumber}`;
-  const description = editionSummary?.trim()
-    ? `आजचा दैनिक शोध कार्य — ${editionSummary.trim()}`
-    : `आजचा दैनिक शोध कार्य (${formattedDate}, पान ${pageNumber}) डिजिटल ई-पेपर वाचा.`;
+  const title = `${formattedDate} - Page ${pageNumber} | दैनिक शोध कार्य`;
+  const pageDescription = `Read today's Dainik Shodhkarya ePaper from ${formattedDate} (Page ${pageNumber}) online.`;
+  const ogDescription = editionSummary?.trim()
+    ? `Read today's Dainik Shodhkarya ePaper from ${formattedDate} for Page ${pageNumber} — ${editionSummary.trim()}`
+    : `Read today's Dainik Shodhkarya ePaper from ${formattedDate} for Page ${pageNumber}`;
   const canonicalUrl = useRootCanonical
     ? CANONICAL_SITE_URL
     : getCanonicalReaderUrl(resolvedDate, pageNumber, safeEdition);
-  const ogImageUrl = getCanonicalOgImageUrl(resolvedDate, pageNumber, "jpg");
+  let ogImageUrl = getCanonicalOgImageUrl(resolvedDate, pageNumber, "png");
+  let ogImageType: "image/jpeg" | "image/png" = "image/png";
+
+  if (hasJpegPreview && isSupabaseConfigured()) {
+    const { url: supabaseUrl } = getSupabaseEnv();
+    const ogStoragePath = getEditionOgPreviewStoragePath(
+      resolvedDate,
+      pageNumber
+    );
+    ogImageUrl = `${supabaseUrl.replace(/\/+$/, "")}/storage/v1/object/public/${EPAPERS_BUCKET}/${ogStoragePath}`;
+    ogImageType = "image/jpeg";
+  }
 
   return {
     title,
-    description,
+    description: pageDescription,
     alternates: {
       canonical: canonicalUrl,
     },
     openGraph: {
       type: useRootCanonical ? "website" : "article",
       locale: "mr_IN",
-      siteName: CANONICAL_SITE_HOST,
+      siteName: "दैनिक शोध कार्य | Dainik Shodhkarya",
       url: canonicalUrl,
       title,
-      description,
+      description: ogDescription,
       images: [
         {
           url: ogImageUrl,
           secureUrl: ogImageUrl,
-          type: hasJpegPreview ? "image/jpeg" : "image/png",
-          width: 800,
-          height: 600,
-          alt: title,
+          type: ogImageType,
+          width: 1200,
+          height: 630,
+          alt: "Dainik Shodhkarya ePaper",
         },
       ],
     },
     twitter: {
       card: "summary_large_image",
       title,
-      description,
+      description: ogDescription,
       images: [ogImageUrl],
     },
   };

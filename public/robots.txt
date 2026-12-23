@@ -1,0 +1,21 @@
+User-agent: *
+Allow: /
+Allow: /view/
+Allow: /reader
+Allow: /og/
+Allow: /api/og
+Allow: /opengraph-image
+Disallow: /admin/
+Disallow: /api/cron/
+
+User-agent: WhatsApp
+Allow: /
+
+User-agent: facebookexternalhit
+Allow: /
+
+User-agent: TelegramBot
+Allow: /
+
+User-agent: Twitterbot
+Allow: /

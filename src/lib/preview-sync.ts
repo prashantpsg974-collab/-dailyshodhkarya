@@ -11,8 +11,8 @@ async function createTopFoldOgBlob(imageUrl: string): Promise<Blob | null> {
     const img = new Image();
     img.onload = () => {
       try {
-        const targetWidth = 800;
-        const targetHeight = 600;
+        const targetWidth = 1200;
+        const targetHeight = 630;
         const canvas = document.createElement("canvas");
         canvas.width = targetWidth;
         canvas.height = targetHeight;
