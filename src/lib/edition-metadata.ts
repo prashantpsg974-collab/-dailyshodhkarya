@@ -1,3 +1,4 @@
+import { createClient as createSupabaseAnonClient } from "@supabase/supabase-js";
 import type { Metadata } from "next";
 import {
   CANONICAL_SITE_HOST,
@@ -14,7 +15,6 @@ import {
   getSupabaseEnv,
   isSupabaseConfigured,
 } from "@/lib/supabase/config";
-import { createClient } from "@/lib/supabase/server";
 
 interface BuildEditionMetadataOptions {
   date?: string;
@@ -59,7 +59,10 @@ export async function buildEditionMetadata({
 
   if (isSupabaseConfigured()) {
     try {
-      const supabase = await createClient();
+      const { url: supabaseUrl, anonKey } = getSupabaseEnv();
+      const supabase = createSupabaseAnonClient(supabaseUrl, anonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
       const { data } =
         date && /^\d{4}-\d{2}-\d{2}$/.test(date)
           ? await supabase
@@ -82,7 +85,6 @@ export async function buildEditionMetadata({
         editionSummary = rec.summary;
       }
 
-      const { url: supabaseUrl } = getSupabaseEnv();
       if (supabaseUrl) {
         hasUploadedJpegPreview = await checkPreviewImageExists(
           supabaseUrl,

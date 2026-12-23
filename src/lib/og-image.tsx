@@ -1,3 +1,4 @@
+import { createClient as createSupabaseAnonClient } from "@supabase/supabase-js";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ImageResponse } from "next/og";
@@ -17,7 +18,6 @@ import {
   getSupabaseEnv,
   isSupabaseConfigured,
 } from "@/lib/supabase/config";
-import { createClient } from "@/lib/supabase/server";
 
 let cachedLogoDataUrl: string | null = null;
 let cachedDevanagariFont: ArrayBuffer | null = null;
@@ -109,7 +109,10 @@ export async function buildOgImageResponse(
 
   if (isSupabaseConfigured()) {
     try {
-      const supabase = await createClient();
+      const { url: supabaseUrl, anonKey } = getSupabaseEnv();
+      const supabase = createSupabaseAnonClient(supabaseUrl, anonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
       const { data: edData } =
         rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate)
           ? await supabase
@@ -129,7 +132,6 @@ export async function buildOgImageResponse(
         targetDate = edition.publish_date;
       }
 
-      const { url: supabaseUrl } = getSupabaseEnv();
       if (supabaseUrl) {
         const directPreview = await tryFetchUploadedPagePreview(
           supabaseUrl,
