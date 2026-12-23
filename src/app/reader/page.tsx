@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { ReaderClientShell } from "@/components/reader/ReaderClientShell";
 import { buildEditionMetadata } from "@/lib/edition-metadata";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+export const revalidate = 60;
 
 interface ReaderPageProps {
   searchParams: Promise<{

@@ -252,8 +252,15 @@ export default function EpaperViewer({
   }, []);
 
   const renderDpr = useMemo(() => {
-    const minBase = pageWidth < 600 ? 3.0 : 2.5;
-    return Math.min(3.0, Math.max(windowDpr, minBase));
+    const safeWidth = Math.max(280, pageWidth);
+    // Guarantee ~2250px backing canvas width even on narrow 320px–420px mobile screens
+    // so pinch-zoom Marathi text stays crisp while staying safely below iOS 16.7M pixel limit.
+    const targetMinBackingPx = 2250;
+    const targetMaxBackingPx = 2700;
+    const minDprForWidth = targetMinBackingPx / safeWidth;
+    const maxDprForWidth = targetMaxBackingPx / safeWidth;
+    const desiredDpr = Math.max(windowDpr, 2.5, minDprForWidth);
+    return Math.min(desiredDpr, maxDprForWidth);
   }, [windowDpr, pageWidth]);
 
   // Explicitly release previous page canvas GPU/bitmap memory on page change

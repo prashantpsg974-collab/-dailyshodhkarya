@@ -80,11 +80,12 @@ export function getCanonicalReaderUrl(
 
 export function getCanonicalOgImageUrl(
   dateStr: string,
-  pageNumber = 1
+  pageNumber = 1,
+  ext: "jpg" | "png" = "png"
 ): string {
   const safePage =
     Number.isFinite(pageNumber) && pageNumber >= 1 ? Math.floor(pageNumber) : 1;
-  return `${CANONICAL_SITE_URL}/og/${dateStr}/${safePage}`;
+  return `${CANONICAL_SITE_URL}/og/${dateStr}/${safePage}.${ext}`;
 }
 
 export function getEditionPreviewStoragePath(

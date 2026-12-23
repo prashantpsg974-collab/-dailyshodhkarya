@@ -58,17 +58,15 @@ export default function RootLayout({
       lang="mr"
       className={`${notoSans.variable} ${notoSerif.variable} h-full scroll-smooth antialiased`}
     >
-      <head>
+      <body className="min-h-full flex flex-col bg-[#f6f4ef] text-stone-900 font-sans">
+        {children}
+        <Toaster position="top-center" richColors />
         <Script
           async
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5449042209649161"
           crossOrigin="anonymous"
           strategy="afterInteractive"
         />
-      </head>
-      <body className="min-h-full flex flex-col bg-[#f6f4ef] text-stone-900 font-sans">
-        {children}
-        <Toaster position="top-center" richColors />
       </body>
     </html>
   );

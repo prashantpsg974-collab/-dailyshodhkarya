@@ -103,8 +103,12 @@ export async function buildEditionMetadata({
   const canonicalUrl = useRootCanonical
     ? CANONICAL_SITE_URL
     : getCanonicalReaderUrl(resolvedDate, pageNumber, safeEdition);
-  const ogImageUrl = getCanonicalOgImageUrl(resolvedDate, pageNumber);
   const ogImageType = hasUploadedJpegPreview ? "image/jpeg" : "image/png";
+  const ogImageUrl = getCanonicalOgImageUrl(
+    resolvedDate,
+    pageNumber,
+    hasUploadedJpegPreview ? "jpg" : "png"
+  );
 
   return {
     title,
