@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import {
   CANONICAL_SITE_URL,
   formatShortEnglishDate,
-  getCanonicalOgImageUrl,
   getCanonicalReaderUrl,
   getEditionOgPreviewStoragePath,
   getTodayIsoIST,
@@ -94,8 +93,8 @@ export async function buildEditionMetadata({
   const canonicalUrl = useRootCanonical
     ? CANONICAL_SITE_URL
     : getCanonicalReaderUrl(resolvedDate, pageNumber, safeEdition);
-  let ogImageUrl = getCanonicalOgImageUrl(resolvedDate, pageNumber, "png");
-  let ogImageType: "image/jpeg" | "image/png" = "image/png";
+  let ogImageUrl = `${CANONICAL_SITE_URL}/og-default.jpg`;
+  const ogImageType = "image/jpeg";
 
   if (hasJpegPreview && isSupabaseConfigured()) {
     const { url: supabaseUrl } = getSupabaseEnv();
@@ -104,7 +103,6 @@ export async function buildEditionMetadata({
       pageNumber
     );
     ogImageUrl = `${supabaseUrl.replace(/\/+$/, "")}/storage/v1/object/public/${EPAPERS_BUCKET}/${ogStoragePath}`;
-    ogImageType = "image/jpeg";
   }
 
   return {

@@ -33,7 +33,8 @@ export const metadata: Metadata = {
     description: "आजचा दैनिक शोध कार्य — सत्याचा शोध... समाजाचा बोध...",
     images: [
       {
-        url: "/opengraph-image",
+        url: "/og-default.jpg",
+        type: "image/jpeg",
         width: 1200,
         height: 630,
         alt: "Dainik Shodhkarya ePaper",
@@ -44,7 +45,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "दैनिक शोध कार्य | Dainik Shodhkarya - Digital E-Paper",
     description: "आजचा दैनिक शोध कार्य — सत्याचा शोध... समाजाचा बोध...",
-    images: ["/opengraph-image"],
+    images: ["/og-default.jpg"],
   },
 };
 
