@@ -41,6 +41,7 @@ import {
 import {
   NEWSPAPER_INFO,
   formatMarathiDate,
+  getEditionOgPreviewStoragePath,
   getEditionPreviewStoragePath,
   toMarathiDigits,
 } from "@/lib/epaper-data";
@@ -136,34 +137,51 @@ export function AdminDashboard({
   >(null);
   const autoSyncedLatestRef = useRef<string | null>(null);
 
-  // Automatically generate missing WhatsApp page previews for latest edition when opening /admin
+  // Automatically generate missing WhatsApp & thumbnail previews for recent editions when opening /admin
   useEffect(() => {
-    const latest = editions[0];
-    if (!latest || autoSyncedLatestRef.current === latest.id) return;
+    const recent = editions.slice(0, 2);
+    if (recent.length === 0) return;
+    const batchKey = recent.map((ed) => ed.id).join(",");
+    if (autoSyncedLatestRef.current === batchKey) return;
     const { url: supabaseUrl } = getSupabaseEnv();
     if (!supabaseUrl) return;
-    autoSyncedLatestRef.current = latest.id;
+    autoSyncedLatestRef.current = batchKey;
 
-    const p1Url = `${supabaseUrl.replace(/\/+$/, "")}/storage/v1/object/public/${EPAPERS_BUCKET}/${getEditionPreviewStoragePath(latest.publish_date, 1)}`;
+    const base = supabaseUrl.replace(/\/+$/, "");
     let cancelled = false;
 
-    fetch(p1Url, { method: "HEAD", cache: "no-store" })
-      .then((res) => {
-        if (cancelled || res.ok) return;
-        return generateAllEditionPreviews(
-          createClient(),
-          latest.file_url,
-          latest.publish_date,
-          12
-        ).then((count) => {
+    const syncMissing = async () => {
+      const supabase = createClient();
+      for (const ed of recent) {
+        if (cancelled) break;
+        const p1Url = `${base}/storage/v1/object/public/${EPAPERS_BUCKET}/${getEditionPreviewStoragePath(ed.publish_date, 1)}`;
+        const ogUrl = `${base}/storage/v1/object/public/${EPAPERS_BUCKET}/${getEditionOgPreviewStoragePath(ed.publish_date, 1)}`;
+        try {
+          const [p1Res, ogRes] = await Promise.all([
+            fetch(p1Url, { method: "HEAD", cache: "no-store" }),
+            fetch(ogUrl, { method: "HEAD", cache: "no-store" }),
+          ]);
+          if (cancelled) break;
+          if (p1Res.ok && ogRes.ok) continue;
+
+          const count = await generateAllEditionPreviews(
+            supabase,
+            ed.file_url,
+            ed.publish_date,
+            12
+          );
           if (!cancelled && count > 0) {
             toast.success(
-              `${latest.publish_date} साठी ${toMarathiDigits(count)} पानांचे WhatsApp प्रिव्ह्यू तयार झाले!`
+              `${ed.publish_date} साठी ${toMarathiDigits(count)} पानांचे WhatsApp व थंबनेल प्रिव्ह्यू तयार झाले!`
             );
           }
-        });
-      })
-      .catch(() => undefined);
+        } catch {
+          // Best-effort sync
+        }
+      }
+    };
+
+    void syncMissing();
 
     return () => {
       cancelled = true;
@@ -383,10 +401,13 @@ export function AdminDashboard({
         }
       }
 
-      // Best-effort cleanup of generated Page 1 preview image
+      // Best-effort cleanup of generated Page 1 preview images
       void supabase.storage
         .from(EPAPERS_BUCKET)
-        .remove([getEditionPreviewStoragePath(deleteTarget.publish_date, 1)]);
+        .remove([
+          getEditionPreviewStoragePath(deleteTarget.publish_date, 1),
+          getEditionOgPreviewStoragePath(deleteTarget.publish_date, 1),
+        ]);
 
       const { error: dbErr } = await supabase
         .from("editions")

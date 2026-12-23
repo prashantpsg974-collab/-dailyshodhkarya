@@ -1,6 +1,50 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { getEditionPreviewStoragePath } from "@/lib/epaper-data";
+import {
+  getEditionOgPreviewStoragePath,
+  getEditionPreviewStoragePath,
+} from "@/lib/epaper-data";
 import { EPAPERS_BUCKET } from "@/lib/supabase/config";
+
+async function createTopFoldOgBlob(imageUrl: string): Promise<Blob | null> {
+  if (typeof document === "undefined") return null;
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const targetWidth = 800;
+        const targetHeight = 600;
+        const canvas = document.createElement("canvas");
+        canvas.width = targetWidth;
+        canvas.height = targetHeight;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(null);
+          return;
+        }
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, targetWidth, targetHeight);
+        const natW = Math.max(1, img.naturalWidth || targetWidth);
+        const natH = Math.max(1, img.naturalHeight || targetHeight);
+        const drawHeight = Math.round((targetWidth * natH) / natW);
+        ctx.drawImage(img, 0, 0, targetWidth, drawHeight);
+
+        if (typeof canvas.toBlob === "function") {
+          canvas.toBlob(
+            (blob) => resolve(blob),
+            "image/jpeg",
+            0.86
+          );
+        } else {
+          resolve(null);
+        }
+      } catch {
+        resolve(null);
+      }
+    };
+    img.onerror = () => resolve(null);
+    img.src = imageUrl;
+  });
+}
 
 export async function uploadPagePreviewFromUrl(
   supabase: SupabaseClient,
@@ -14,13 +58,25 @@ export async function uploadPagePreviewFromUrl(
     if (!blob || blob.size < 512) return false;
 
     const previewPath = getEditionPreviewStoragePath(publishDate, pageNumber);
-    const { error } = await supabase.storage
-      .from(EPAPERS_BUCKET)
-      .upload(previewPath, blob, {
+    const ogPreviewPath = getEditionOgPreviewStoragePath(publishDate, pageNumber);
+
+    const [{ error }, ogBlob] = await Promise.all([
+      supabase.storage.from(EPAPERS_BUCKET).upload(previewPath, blob, {
+        upsert: true,
+        contentType: "image/jpeg",
+        cacheControl: "3600",
+      }),
+      createTopFoldOgBlob(imageUrl),
+    ]);
+
+    if (ogBlob && ogBlob.size >= 512) {
+      await supabase.storage.from(EPAPERS_BUCKET).upload(ogPreviewPath, ogBlob, {
         upsert: true,
         contentType: "image/jpeg",
         cacheControl: "3600",
       });
+    }
+
     return !error;
   } catch {
     return false;

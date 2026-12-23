@@ -4,6 +4,10 @@ import { buildEditionMetadata } from "@/lib/edition-metadata";
 
 export const revalidate = 60;
 
+export function generateStaticParams() {
+  return [];
+}
+
 interface ViewPageProps {
   params: Promise<{
     date: string;

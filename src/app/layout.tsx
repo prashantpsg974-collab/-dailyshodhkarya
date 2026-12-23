@@ -35,7 +35,7 @@ export const metadata: Metadata = {
       {
         url: "/api/og",
         width: 800,
-        height: 1050,
+        height: 600,
         alt: "दैनिक शोध कार्य ई-पेपर",
       },
     ],

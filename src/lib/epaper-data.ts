@@ -81,7 +81,7 @@ export function getCanonicalReaderUrl(
 export function getCanonicalOgImageUrl(
   dateStr: string,
   pageNumber = 1,
-  ext: "jpg" | "png" = "png"
+  ext: "jpg" | "png" = "jpg"
 ): string {
   const safePage =
     Number.isFinite(pageNumber) && pageNumber >= 1 ? Math.floor(pageNumber) : 1;
@@ -94,6 +94,14 @@ export function getEditionPreviewStoragePath(
 ): string {
   const safePage = Number.isFinite(pageNumber) && pageNumber >= 1 ? Math.floor(pageNumber) : 1;
   return `previews/${publishDate}-p${safePage}.jpg`;
+}
+
+export function getEditionOgPreviewStoragePath(
+  publishDate: string,
+  pageNumber = 1
+): string {
+  const safePage = Number.isFinite(pageNumber) && pageNumber >= 1 ? Math.floor(pageNumber) : 1;
+  return `og-previews/${publishDate}-p${safePage}.jpg`;
 }
 
 export const TODAY_DATE = getTodayIsoIST();

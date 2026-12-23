@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 import {
   CANONICAL_SITE_HOST,
   formatShortEnglishDate,
+  getEditionOgPreviewStoragePath,
   getEditionPreviewStoragePath,
   getTodayIsoIST,
 } from "@/lib/epaper-data";
@@ -66,16 +67,58 @@ export function getPublicPagePreviewUrl(
   return `${supabaseUrl.replace(/\/+$/, "")}/storage/v1/object/public/${EPAPERS_BUCKET}/${storagePath}`;
 }
 
-async function tryFetchUploadedPagePreviewDataUrl(
+interface UploadedPreviewImage {
+  buffer: Buffer;
+  contentType: string;
+  dataUrl: string;
+  width: number | null;
+  height: number | null;
+}
+
+function readImageDimensionsFromBuffer(
+  buf: Buffer,
+  contentType: string
+): { width: number | null; height: number | null } {
+  try {
+    if (
+      contentType.includes("png") &&
+      buf.byteLength >= 24 &&
+      buf[0] === 0x89 &&
+      buf[1] === 0x50
+    ) {
+      return {
+        width: buf.readUInt32BE(16),
+        height: buf.readUInt32BE(20),
+      };
+    }
+
+    // Parse JPEG SOF0/SOF1/SOF2 frame header for exact aspect ratio
+    if (buf.byteLength >= 4 && buf[0] === 0xff && buf[1] === 0xd8) {
+      let offset = 2;
+      while (offset + 8 < buf.byteLength) {
+        if (buf[offset] !== 0xff) break;
+        const marker = buf[offset + 1];
+        if (marker === 0xc0 || marker === 0xc1 || marker === 0xc2) {
+          const height = buf.readUInt16BE(offset + 5);
+          const width = buf.readUInt16BE(offset + 7);
+          return { width, height };
+        }
+        const segLen = buf.readUInt16BE(offset + 2);
+        if (segLen < 2) break;
+        offset += 2 + segLen;
+      }
+    }
+  } catch {
+    // Ignore parse failure
+  }
+  return { width: null, height: null };
+}
+
+async function tryFetchUploadedStorageImage(
   supabaseUrl: string,
-  publishDate: string,
-  pageNumber: number
-): Promise<string | null> {
-  const publicUrl = getPublicPagePreviewUrl(
-    supabaseUrl,
-    publishDate,
-    pageNumber
-  );
+  storagePath: string
+): Promise<UploadedPreviewImage | null> {
+  const publicUrl = `${supabaseUrl.replace(/\/+$/, "")}/storage/v1/object/public/${EPAPERS_BUCKET}/${storagePath}`;
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 2500);
@@ -87,9 +130,17 @@ async function tryFetchUploadedPagePreviewDataUrl(
     if (!res.ok) return null;
     const contentType = res.headers.get("content-type") || "image/jpeg";
     if (!contentType.startsWith("image/")) return null;
-    const buffer = await res.arrayBuffer();
-    if (buffer.byteLength < 1024) return null;
-    return `data:${contentType};base64,${Buffer.from(buffer).toString("base64")}`;
+    const arrayBuffer = await res.arrayBuffer();
+    if (arrayBuffer.byteLength < 1024) return null;
+    const buffer = Buffer.from(arrayBuffer);
+    const dims = readImageDimensionsFromBuffer(buffer, contentType);
+    return {
+      buffer,
+      contentType,
+      dataUrl: `data:${contentType};base64,${buffer.toString("base64")}`,
+      width: dims.width,
+      height: dims.height,
+    };
   } catch {
     return null;
   }
@@ -106,7 +157,7 @@ export async function buildOgImageResponse(
     rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : getTodayIsoIST();
   let edition: EditionRecord | null = null;
   let briefs: NewsBriefRecord[] = [];
-  let pagePreviewDataUrl: string | null = null;
+  let pagePreviewImage: UploadedPreviewImage | null = null;
 
   if (isSupabaseConfigured()) {
     try {
@@ -134,14 +185,31 @@ export async function buildOgImageResponse(
       }
 
       if (supabaseUrl) {
-        pagePreviewDataUrl = await tryFetchUploadedPagePreviewDataUrl(
+        // 1. Prefer pre-cropped 800x600 JPEG top-fold preview (fastest & lightest for WhatsApp)
+        const ogReady = await tryFetchUploadedStorageImage(
           supabaseUrl,
-          targetDate,
-          pageNumber
+          getEditionOgPreviewStoragePath(targetDate, pageNumber)
+        );
+        if (ogReady) {
+          return new NextResponse(new Uint8Array(ogReady.buffer), {
+            status: 200,
+            headers: {
+              "Content-Type": ogReady.contentType,
+              "Content-Length": String(ogReady.buffer.byteLength),
+              "Cache-Control":
+                "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
+            },
+          });
+        }
+
+        // 2. Otherwise try full-page preview JPEG
+        pagePreviewImage = await tryFetchUploadedStorageImage(
+          supabaseUrl,
+          getEditionPreviewStoragePath(targetDate, pageNumber)
         );
       }
 
-      if (!pagePreviewDataUrl) {
+      if (!pagePreviewImage) {
         const { data: briefRows } = await supabase
           .from("news_briefs")
           .select(NEWS_BRIEF_COLUMNS)
@@ -167,29 +235,36 @@ export async function buildOgImageResponse(
     });
   };
 
-  // If real newspaper page image exists in Supabase Storage, frame top fold cleanly at 800x600 (4:3)
-  if (pagePreviewDataUrl) {
+  // If full newspaper page preview exists in Supabase Storage, crop top fold cleanly at 800x600 (y = 0)
+  if (pagePreviewImage) {
     try {
+      const natW = pagePreviewImage.width ?? 800;
+      const natH = pagePreviewImage.height ?? 1200;
+      const drawWidth = 800;
+      const drawHeight = Math.max(600, Math.round((drawWidth * natH) / natW));
+
       const pageCard = new ImageResponse(
         (
           <div
             style={{
-              width: "100%",
-              height: "100%",
+              width: "800px",
+              height: "600px",
               display: "flex",
+              alignItems: "flex-start",
+              justifyContent: "center",
               backgroundColor: "#ffffff",
               overflow: "hidden",
             }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={pagePreviewDataUrl}
+              src={pagePreviewImage.dataUrl}
               alt="Dainik Shodhkarya"
+              width={drawWidth}
+              height={drawHeight}
               style={{
-                width: "100%",
-                height: "100%",
-                objectFit: "cover",
-                objectPosition: "top center",
+                width: `${drawWidth}px`,
+                height: `${drawHeight}px`,
               }}
             />
           </div>
@@ -266,10 +341,11 @@ export async function buildOgImageResponse(
               <img
                 src={logoDataUrl}
                 alt="Dainik Shodhkarya"
+                width={303}
+                height={112}
                 style={{
+                  width: "303px",
                   height: "112px",
-                  width: "auto",
-                  objectFit: "contain",
                 }}
               />
             ) : (

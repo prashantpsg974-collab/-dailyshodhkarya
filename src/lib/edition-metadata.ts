@@ -5,10 +5,12 @@ import {
   formatShortEnglishDate,
   getCanonicalOgImageUrl,
   getCanonicalReaderUrl,
+  getEditionOgPreviewStoragePath,
   getTodayIsoIST,
 } from "@/lib/epaper-data";
 import {
   EDITION_READER_COLUMNS,
+  EPAPERS_BUCKET,
   EditionRecord,
   getSupabaseEnv,
   isSupabaseConfigured,
@@ -33,6 +35,8 @@ export async function buildEditionMetadata({
   let resolvedDate =
     date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : getTodayIsoIST();
   let editionSummary: string | null = null;
+
+  let hasJpegPreview = false;
 
   if (isSupabaseConfigured()) {
     try {
@@ -61,6 +65,22 @@ export async function buildEditionMetadata({
           editionSummary = rec.summary;
         }
       }
+
+      const ogStoragePath = getEditionOgPreviewStoragePath(
+        resolvedDate,
+        pageNumber
+      );
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 800);
+      const headRes = await fetch(
+        `${base}/storage/v1/object/public/${EPAPERS_BUCKET}/${ogStoragePath}`,
+        {
+          method: "HEAD",
+          next: { revalidate: 60 },
+          signal: controller.signal,
+        }
+      ).finally(() => clearTimeout(timer));
+      hasJpegPreview = headRes.ok;
     } catch {
       // Ignore metadata DB fallback failure
     }
@@ -70,11 +90,11 @@ export async function buildEditionMetadata({
   const title = `Dainik Shodhkarya - ${formattedDate} - Page ${pageNumber}`;
   const description = editionSummary?.trim()
     ? `आजचा दैनिक शोध कार्य — ${editionSummary.trim()}`
-    : "आजचा दैनिक शोध कार्य";
+    : `आजचा दैनिक शोध कार्य (${formattedDate}, पान ${pageNumber}) डिजिटल ई-पेपर वाचा.`;
   const canonicalUrl = useRootCanonical
     ? CANONICAL_SITE_URL
     : getCanonicalReaderUrl(resolvedDate, pageNumber, safeEdition);
-  const ogImageUrl = getCanonicalOgImageUrl(resolvedDate, pageNumber, "png");
+  const ogImageUrl = getCanonicalOgImageUrl(resolvedDate, pageNumber, "jpg");
 
   return {
     title,
@@ -84,6 +104,7 @@ export async function buildEditionMetadata({
     },
     openGraph: {
       type: useRootCanonical ? "website" : "article",
+      locale: "mr_IN",
       siteName: CANONICAL_SITE_HOST,
       url: canonicalUrl,
       title,
@@ -92,7 +113,7 @@ export async function buildEditionMetadata({
         {
           url: ogImageUrl,
           secureUrl: ogImageUrl,
-          type: "image/png",
+          type: hasJpegPreview ? "image/jpeg" : "image/png",
           width: 800,
           height: 600,
           alt: title,
