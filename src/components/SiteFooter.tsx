@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { Mail, Phone } from "lucide-react";
 import { NEWSPAPER_INFO, getTodayIsoIST } from "@/lib/epaper-data";
+import { VisitorCounter } from "@/components/VisitorCounter";
 
 interface SiteFooterProps {
   latestDate?: string;
@@ -99,6 +100,8 @@ export function SiteFooter({ latestDate }: SiteFooterProps) {
           <p>© २०२६ {NEWSPAPER_INFO.name}. सर्व हक्क राखीव.</p>
           <p>जालना ई-पेपर पोर्टल</p>
         </div>
+
+        <VisitorCounter />
       </div>
     </footer>
   );

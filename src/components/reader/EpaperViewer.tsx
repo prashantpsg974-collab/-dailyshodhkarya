@@ -61,6 +61,7 @@ import {
 import { cropPdfCanvasToPng } from "@/lib/canvas-crop";
 import { AdSlot } from "@/components/AdSlot";
 import { EditionCalendar } from "@/components/EditionCalendar";
+import { SiteFooter } from "@/components/SiteFooter";
 import { ArticleClipModal } from "@/components/reader/ArticleClipModal";
 import { ReaderErrorBoundary } from "@/components/reader/ReaderErrorBoundary";
 import { toast } from "sonner";
@@ -1566,6 +1567,8 @@ export default function EpaperViewer({
               : undefined
           }
         />
+
+        <SiteFooter latestDate={activeDate} />
       </div>
     </TransformWrapper>
   );
