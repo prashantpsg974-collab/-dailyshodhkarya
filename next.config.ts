@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Always emit OpenGraph / Twitter metadata directly inside <head> for WhatsApp & social crawlers
+  htmlLimitedBots: /.*/,
   images: {
     unoptimized: true,
   },

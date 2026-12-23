@@ -42,8 +42,9 @@ async function getDevanagariFont(): Promise<ArrayBuffer | null> {
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 1600);
+    // Static (non-variable) Noto Sans Devanagari WOFF — Satori crashes on variable fonts (fvar table)
     const res = await fetch(
-      "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/notosansdevanagari/NotoSansDevanagari%5Bwdth%2Cwght%5D.ttf",
+      "https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-devanagari@5.2.5/files/noto-sans-devanagari-devanagari-700-normal.woff",
       { signal: controller.signal, cache: "force-cache" }
     ).finally(() => clearTimeout(timer));
 
@@ -155,361 +156,385 @@ export async function GET(request: NextRequest) {
   ]);
 
   const formattedDate = formatShortEnglishDate(targetDate);
-  const canRenderDevanagari = Boolean(devanagariFont);
+  const renderCard = (useDevanagariFont: boolean) => {
+    const canRenderDevanagari = useDevanagariFont && Boolean(devanagariFont);
 
-  const fallbackLead = canRenderDevanagari
-    ? briefs[0]?.title ||
-      edition?.summary ||
-      "जालना व मराठवाड्यातील आजच्या ताज्या घडामोडी व सविस्तर बातम्या"
-    : `Dainik Shodhkarya E-Paper - ${formattedDate}`;
+    const fallbackLead = canRenderDevanagari
+      ? briefs[0]?.title ||
+        edition?.summary ||
+        "जालना व मराठवाड्यातील आजच्या ताज्या घडामोडी व सविस्तर बातम्या"
+      : `Dainik Shodhkarya E-Paper - ${formattedDate}`;
 
-  const columnItems = canRenderDevanagari
-    ? briefs.slice(1, 4).map((b) => b.title)
-    : [];
+    const columnItems = canRenderDevanagari
+      ? briefs.slice(1, 4).map((b) => b.title)
+      : [];
 
-  return new ImageResponse(
-    (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          backgroundColor: "#fdfbf7",
-          border: "10px solid #e7e5e4",
-          padding: "24px",
-          fontFamily: canRenderDevanagari
-            ? "NotoSansDevanagari, sans-serif"
-            : "sans-serif",
-        }}
-      >
-        {/* Top Crimson Masthead Bar */}
+    return new ImageResponse(
+      (
         <div
           style={{
             width: "100%",
-            height: "10px",
-            backgroundColor: "#b91c1c",
-            display: "flex",
-          }}
-        />
-
-        {/* Masthead Logo Container */}
-        <div
-          style={{
+            height: "100%",
             display: "flex",
             flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: "#ffffff",
-            padding: "16px 20px 10px",
-            borderBottom: "3px solid #1c1917",
+            backgroundColor: "#fdfbf7",
+            border: "10px solid #e7e5e4",
+            padding: "24px",
+            fontFamily: canRenderDevanagari
+              ? "NotoSansDevanagari, sans-serif"
+              : "sans-serif",
           }}
         >
-          {logoDataUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={logoDataUrl}
-              alt="Dainik Shodhkarya"
-              style={{
-                height: "148px",
-                width: "auto",
-                objectFit: "contain",
-              }}
-            />
-          ) : (
+          {/* Top Crimson Masthead Bar */}
+          <div
+            style={{
+              width: "100%",
+              height: "10px",
+              backgroundColor: "#b91c1c",
+              display: "flex",
+            }}
+          />
+
+          {/* Masthead Logo Container */}
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: "#ffffff",
+              padding: "16px 20px 10px",
+              borderBottom: "3px solid #1c1917",
+            }}
+          >
+            {logoDataUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={logoDataUrl}
+                alt="Dainik Shodhkarya"
+                style={{
+                  height: "148px",
+                  width: "auto",
+                  objectFit: "contain",
+                }}
+              />
+            ) : (
+              <div
+                style={{
+                  fontSize: "52px",
+                  fontWeight: 800,
+                  color: "#b91c1c",
+                  display: "flex",
+                }}
+              >
+                DAINIK SHODHKARYA
+              </div>
+            )}
+
+            {/* Edition Info Strip */}
             <div
               style={{
-                fontSize: "52px",
-                fontWeight: 800,
-                color: "#b91c1c",
+                marginTop: "12px",
+                width: "100%",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                backgroundColor: "#1c1917",
+                color: "#ffffff",
+                padding: "10px 18px",
+                fontSize: "20px",
+                fontWeight: 700,
+                borderRadius: "6px",
+              }}
+            >
+              <span>{formattedDate}</span>
+              <span>{`Page ${pageNumber}`}</span>
+              <span>{CANONICAL_SITE_HOST}</span>
+            </div>
+          </div>
+
+          {/* Broadsheet Lead Headline Box */}
+          <div
+            style={{
+              marginTop: "18px",
+              display: "flex",
+              flexDirection: "column",
+              backgroundColor: "#7f1d1d",
+              color: "#ffffff",
+              padding: "20px 22px",
+              borderRadius: "8px",
+            }}
+          >
+            <div
+              style={{
+                fontSize: "16px",
+                color: "#fde68a",
+                fontWeight: 700,
+                marginBottom: "6px",
                 display: "flex",
               }}
             >
-              DAINIK SHODHKARYA
+              {edition?.title || "Main Edition"}
             </div>
-          )}
-
-          {/* Edition Info Strip */}
-          <div
-            style={{
-              marginTop: "12px",
-              width: "100%",
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              backgroundColor: "#1c1917",
-              color: "#ffffff",
-              padding: "10px 18px",
-              fontSize: "20px",
-              fontWeight: 700,
-              borderRadius: "6px",
-            }}
-          >
-            <span>{formattedDate}</span>
-            <span>{`Page ${pageNumber}`}</span>
-            <span>{CANONICAL_SITE_HOST}</span>
+            <div
+              style={{
+                fontSize: "30px",
+                fontWeight: 800,
+                lineHeight: 1.3,
+                display: "flex",
+              }}
+            >
+              {fallbackLead}
+            </div>
           </div>
-        </div>
 
-        {/* Broadsheet Lead Headline Box */}
-        <div
-          style={{
-            marginTop: "18px",
-            display: "flex",
-            flexDirection: "column",
-            backgroundColor: "#7f1d1d",
-            color: "#ffffff",
-            padding: "20px 22px",
-            borderRadius: "8px",
-          }}
-        >
+          {/* Newspaper Column Layout Visual Preview */}
           <div
             style={{
-              fontSize: "16px",
-              color: "#fde68a",
-              fontWeight: 700,
-              marginBottom: "6px",
+              marginTop: "18px",
+              flex: 1,
               display: "flex",
-            }}
-          >
-            {edition?.title || "Main Edition"}
-          </div>
-          <div
-            style={{
-              fontSize: "30px",
-              fontWeight: 800,
-              lineHeight: 1.3,
-              display: "flex",
-            }}
-          >
-            {fallbackLead}
-          </div>
-        </div>
-
-        {/* Newspaper Column Layout Visual Preview */}
-        <div
-          style={{
-            marginTop: "18px",
-            flex: 1,
-            display: "flex",
-            gap: "16px",
-          }}
-        >
-          <div
-            style={{
-              flex: 2,
-              display: "flex",
-              flexDirection: "column",
-              backgroundColor: "#ffffff",
-              border: "2px solid #d6d3d1",
-              borderRadius: "8px",
-              padding: "18px",
-              justifyContent: "space-between",
+              gap: "16px",
             }}
           >
             <div
               style={{
+                flex: 2,
                 display: "flex",
                 flexDirection: "column",
-                gap: "12px",
+                backgroundColor: "#ffffff",
+                border: "2px solid #d6d3d1",
+                borderRadius: "8px",
+                padding: "18px",
+                justifyContent: "space-between",
               }}
             >
               <div
                 style={{
-                  fontSize: "22px",
-                  fontWeight: 800,
-                  color: "#1c1917",
                   display: "flex",
+                  flexDirection: "column",
+                  gap: "12px",
                 }}
               >
-                {canRenderDevanagari
-                  ? "आजच्या प्रमुख ठळक बातम्या"
-                  : `Today's Edition - ${formattedDate}`}
-              </div>
-
-              {columnItems.length > 0 ? (
-                columnItems.map((headline, idx) => (
-                  <div
-                    key={idx}
-                    style={{
-                      display: "flex",
-                      paddingTop: "10px",
-                      borderTop: "1px solid #e7e5e4",
-                      fontSize: "20px",
-                      fontWeight: 600,
-                      color: "#292524",
-                      lineHeight: 1.35,
-                    }}
-                  >
-                    {`• ${headline}`}
-                  </div>
-                ))
-              ) : (
                 <div
                   style={{
+                    fontSize: "22px",
+                    fontWeight: 800,
+                    color: "#1c1917",
                     display: "flex",
-                    flexDirection: "column",
-                    gap: "14px",
-                    marginTop: "8px",
                   }}
                 >
+                  {canRenderDevanagari
+                    ? "आजच्या प्रमुख ठळक बातम्या"
+                    : `Today's Edition - ${formattedDate}`}
+                </div>
+
+                {columnItems.length > 0 ? (
+                  columnItems.map((headline, idx) => (
+                    <div
+                      key={idx}
+                      style={{
+                        display: "flex",
+                        paddingTop: "10px",
+                        borderTop: "1px solid #e7e5e4",
+                        fontSize: "20px",
+                        fontWeight: 600,
+                        color: "#292524",
+                        lineHeight: 1.35,
+                      }}
+                    >
+                      {`• ${headline}`}
+                    </div>
+                  ))
+                ) : (
                   <div
                     style={{
-                      height: "24px",
-                      width: "95%",
-                      backgroundColor: "#e7e5e4",
-                      borderRadius: "4px",
-                    }}
-                  />
-                  <div
-                    style={{
-                      height: "24px",
-                      width: "88%",
-                      backgroundColor: "#e7e5e4",
-                      borderRadius: "4px",
-                    }}
-                  />
-                  <div
-                    style={{
-                      height: "24px",
-                      width: "92%",
-                      backgroundColor: "#f5f5f4",
-                      borderRadius: "4px",
-                    }}
-                  />
-                  <div
-                    style={{
-                      height: "150px",
-                      width: "100%",
-                      backgroundColor: "#f5f5f4",
-                      border: "1px dashed #d6d3d1",
-                      borderRadius: "6px",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "14px",
                       marginTop: "8px",
                     }}
-                  />
-                </div>
-              )}
+                  >
+                    <div
+                      style={{
+                        height: "24px",
+                        width: "95%",
+                        backgroundColor: "#e7e5e4",
+                        borderRadius: "4px",
+                      }}
+                    />
+                    <div
+                      style={{
+                        height: "24px",
+                        width: "88%",
+                        backgroundColor: "#e7e5e4",
+                        borderRadius: "4px",
+                      }}
+                    />
+                    <div
+                      style={{
+                        height: "24px",
+                        width: "92%",
+                        backgroundColor: "#f5f5f4",
+                        borderRadius: "4px",
+                      }}
+                    />
+                    <div
+                      style={{
+                        height: "150px",
+                        width: "100%",
+                        backgroundColor: "#f5f5f4",
+                        border: "1px dashed #d6d3d1",
+                        borderRadius: "6px",
+                        marginTop: "8px",
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  borderTop: "2px solid #e7e5e4",
+                  paddingTop: "12px",
+                  fontSize: "18px",
+                  color: "#57534e",
+                  fontWeight: 700,
+                }}
+              >
+                <span>Jalna • Marathwada Digital E-Paper</span>
+                <span style={{ color: "#b91c1c" }}>Read Full Paper →</span>
+              </div>
             </div>
 
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                borderTop: "2px solid #e7e5e4",
-                paddingTop: "12px",
-                fontSize: "18px",
-                color: "#57534e",
-                fontWeight: 700,
-              }}
-            >
-              <span>Jalna • Marathwada Digital E-Paper</span>
-              <span style={{ color: "#b91c1c" }}>Read Full Paper →</span>
-            </div>
-          </div>
-
-          <div
-            style={{
-              flex: 1,
-              display: "flex",
-              flexDirection: "column",
-              gap: "14px",
-            }}
-          >
             <div
               style={{
                 flex: 1,
                 display: "flex",
                 flexDirection: "column",
-                justifyContent: "center",
-                alignItems: "center",
-                backgroundColor: "#fef2f2",
-                border: "2px solid #fecaca",
-                borderRadius: "8px",
-                padding: "16px",
-                textAlign: "center",
+                gap: "14px",
               }}
             >
               <div
                 style={{
-                  fontSize: "18px",
-                  fontWeight: 800,
-                  color: "#991b1b",
+                  flex: 1,
                   display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "center",
+                  alignItems: "center",
+                  backgroundColor: "#fef2f2",
+                  border: "2px solid #fecaca",
+                  borderRadius: "8px",
+                  padding: "16px",
+                  textAlign: "center",
                 }}
               >
-                DIGITAL EDITION
+                <div
+                  style={{
+                    fontSize: "18px",
+                    fontWeight: 800,
+                    color: "#991b1b",
+                    display: "flex",
+                  }}
+                >
+                  DIGITAL EDITION
+                </div>
+                <div
+                  style={{
+                    marginTop: "10px",
+                    fontSize: "40px",
+                    fontWeight: 800,
+                    color: "#1c1917",
+                    display: "flex",
+                  }}
+                >
+                  {`P${pageNumber}`}
+                </div>
+                <div
+                  style={{
+                    marginTop: "8px",
+                    fontSize: "18px",
+                    fontWeight: 700,
+                    color: "#44403c",
+                    display: "flex",
+                  }}
+                >
+                  {formattedDate}
+                </div>
               </div>
-              <div
-                style={{
-                  marginTop: "10px",
-                  fontSize: "40px",
-                  fontWeight: 800,
-                  color: "#1c1917",
-                  display: "flex",
-                }}
-              >
-                {`P${pageNumber}`}
-              </div>
-              <div
-                style={{
-                  marginTop: "8px",
-                  fontSize: "18px",
-                  fontWeight: 700,
-                  color: "#44403c",
-                  display: "flex",
-                }}
-              >
-                {formattedDate}
-              </div>
-            </div>
 
-            <div
-              style={{
-                height: "140px",
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "center",
-                alignItems: "center",
-                backgroundColor: "#1c1917",
-                color: "#ffffff",
-                borderRadius: "8px",
-                padding: "14px",
-                textAlign: "center",
-              }}
-            >
-              <div style={{ fontSize: "16px", color: "#d6d3d1", display: "flex" }}>
-                READ ONLINE AT
-              </div>
               <div
                 style={{
-                  marginTop: "6px",
-                  fontSize: "18px",
-                  fontWeight: 800,
-                  color: "#fbbf24",
+                  height: "140px",
                   display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "center",
+                  alignItems: "center",
+                  backgroundColor: "#1c1917",
+                  color: "#ffffff",
+                  borderRadius: "8px",
+                  padding: "14px",
+                  textAlign: "center",
                 }}
               >
-                {CANONICAL_SITE_HOST}
+                <div
+                  style={{ fontSize: "16px", color: "#d6d3d1", display: "flex" }}
+                >
+                  READ ONLINE AT
+                </div>
+                <div
+                  style={{
+                    marginTop: "6px",
+                    fontSize: "18px",
+                    fontWeight: 800,
+                    color: "#fbbf24",
+                    display: "flex",
+                  }}
+                >
+                  {CANONICAL_SITE_HOST}
+                </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
-    ),
-    {
-      width: 800,
-      height: 1050,
-      fonts: devanagariFont
-        ? [
-            {
-              name: "NotoSansDevanagari",
-              data: devanagariFont,
-              style: "normal",
-              weight: 700,
-            },
-          ]
-        : undefined,
-    }
-  );
+      ),
+      {
+        width: 800,
+        height: 1050,
+        headers: {
+          "Cache-Control": "public, max-age=300, s-maxage=300, stale-while-revalidate=3600",
+        },
+        fonts:
+          canRenderDevanagari && devanagariFont
+            ? [
+                {
+                  name: "NotoSansDevanagari",
+                  data: devanagariFont,
+                  style: "normal",
+                  weight: 700,
+                },
+              ]
+            : undefined,
+      }
+    );
+  };
+
+  try {
+    const resp = renderCard(true);
+    // Force stream evaluation inside try/catch so font errors never produce HTTP 500
+    const pngBuffer = await resp.arrayBuffer();
+    return new NextResponse(pngBuffer, {
+      status: 200,
+      headers: {
+        "Content-Type": "image/png",
+        "Cache-Control":
+          "public, max-age=300, s-maxage=300, stale-while-revalidate=3600",
+      },
+    });
+  } catch {
+    return renderCard(false);
+  }
 }
