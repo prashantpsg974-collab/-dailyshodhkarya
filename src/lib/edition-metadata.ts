@@ -4,6 +4,7 @@ import {
   formatShortEnglishDate,
   getCanonicalReaderUrl,
   getEditionOgPreviewStoragePath,
+  getEditionPreviewStoragePath,
   getTodayIsoIST,
 } from "@/lib/epaper-data";
 import {
@@ -34,7 +35,8 @@ export async function buildEditionMetadata({
     date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : getTodayIsoIST();
   let editionSummary: string | null = null;
 
-  let hasJpegPreview = false;
+  let editionRecord: EditionRecord | null = null;
+  let resolvedOgPreviewUrl: string | null = null;
 
   if (isSupabaseConfigured()) {
     try {
@@ -56,6 +58,7 @@ export async function buildEditionMetadata({
       if (res.ok) {
         const rows = (await res.json()) as EditionRecord[];
         const rec = Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
+        editionRecord = rec;
         if (rec?.publish_date) {
           resolvedDate = rec.publish_date;
         }
@@ -64,21 +67,42 @@ export async function buildEditionMetadata({
         }
       }
 
-      const ogStoragePath = getEditionOgPreviewStoragePath(
+      const ogStorageUrl = `${base}/storage/v1/object/public/${EPAPERS_BUCKET}/${getEditionOgPreviewStoragePath(
         resolvedDate,
         pageNumber
-      );
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 800);
-      const headRes = await fetch(
-        `${base}/storage/v1/object/public/${EPAPERS_BUCKET}/${ogStoragePath}`,
-        {
-          method: "HEAD",
-          next: { revalidate: 60 },
-          signal: controller.signal,
+      )}`;
+      const fullPreviewUrl = `${base}/storage/v1/object/public/${EPAPERS_BUCKET}/${getEditionPreviewStoragePath(
+        resolvedDate,
+        pageNumber
+      )}`;
+
+      const checkHead = async (targetUrl: string): Promise<boolean> => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 2000);
+        try {
+          const headRes = await fetch(targetUrl, {
+            method: "HEAD",
+            next: { revalidate: 60 },
+            signal: controller.signal,
+          });
+          return headRes.ok;
+        } catch {
+          return false;
+        } finally {
+          clearTimeout(timer);
         }
-      ).finally(() => clearTimeout(timer));
-      hasJpegPreview = headRes.ok;
+      };
+
+      const [hasCroppedOg, hasFullPreview] = await Promise.all([
+        checkHead(ogStorageUrl),
+        checkHead(fullPreviewUrl),
+      ]);
+
+      if (hasCroppedOg) {
+        resolvedOgPreviewUrl = ogStorageUrl;
+      } else if (hasFullPreview) {
+        resolvedOgPreviewUrl = fullPreviewUrl;
+      }
     } catch {
       // Ignore metadata DB fallback failure
     }
@@ -93,17 +117,17 @@ export async function buildEditionMetadata({
   const canonicalUrl = useRootCanonical
     ? CANONICAL_SITE_URL
     : getCanonicalReaderUrl(resolvedDate, pageNumber, safeEdition);
-  let ogImageUrl = `${CANONICAL_SITE_URL}/og-default.jpg`;
-  const ogImageType = "image/jpeg";
 
-  if (hasJpegPreview && isSupabaseConfigured()) {
-    const { url: supabaseUrl } = getSupabaseEnv();
-    const ogStoragePath = getEditionOgPreviewStoragePath(
-      resolvedDate,
-      pageNumber
-    );
-    ogImageUrl = `${supabaseUrl.replace(/\/+$/, "")}/storage/v1/object/public/${EPAPERS_BUCKET}/${ogStoragePath}`;
-  }
+  const dbThumb = editionRecord?.thumbnail_url?.trim() || "";
+  const isValidDbThumb =
+    /^https:\/\//i.test(dbThumb) && !/\.(pdf|webp)(\?|$)/i.test(dbThumb);
+
+  const ogImageUrl =
+    resolvedOgPreviewUrl ||
+    (isValidDbThumb ? dbThumb : `${CANONICAL_SITE_URL}/og-default.jpg`);
+  const ogImageType = /\.png(\?|$)/i.test(ogImageUrl)
+    ? "image/png"
+    : "image/jpeg";
 
   return {
     title,

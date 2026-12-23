@@ -14,6 +14,7 @@ export interface EditionRecord {
   title: string;
   publish_date: string;
   file_url: string;
+  thumbnail_url?: string | null;
   summary: string | null;
   created_at?: string;
 }
@@ -52,9 +53,9 @@ export interface EditionArticleRecord {
 
 export const EDITIONS_PAGE_SIZE = 50;
 export const EDITION_ADMIN_COLUMNS =
-  "id, title, publish_date, file_url, summary, created_at" as const;
+  "id, title, publish_date, file_url, thumbnail_url, summary, created_at" as const;
 export const EDITION_READER_COLUMNS =
-  "id, title, publish_date, file_url, summary" as const;
+  "id, title, publish_date, file_url, thumbnail_url, summary" as const;
 export const NEWS_BRIEF_COLUMNS =
   "id, title, summary, source_name, source_url, published_at, created_at" as const;
 export const SITE_AD_COLUMNS =

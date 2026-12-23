@@ -47,7 +47,6 @@ import {
 } from "@/lib/epaper-data";
 import {
   generateAllEditionPreviews,
-  generateAndUploadPageOnePreview,
 } from "@/lib/preview-sync";
 
 interface AdminDashboardProps {
@@ -171,6 +170,19 @@ export function AdminDashboard({
             12
           );
           if (!cancelled && count > 0) {
+            const ogPublicUrl = supabase.storage
+              .from(EPAPERS_BUCKET)
+              .getPublicUrl(getEditionOgPreviewStoragePath(ed.publish_date, 1))
+              .data.publicUrl;
+            await supabase
+              .from("editions")
+              .update({ thumbnail_url: ogPublicUrl })
+              .eq("id", ed.id);
+            setEditions((prev) =>
+              prev.map((item) =>
+                item.id === ed.id ? { ...item, thumbnail_url: ogPublicUrl } : item
+              )
+            );
             toast.success(
               `${ed.publish_date} साठी ${toMarathiDigits(count)} पानांचे WhatsApp व थंबनेल प्रिव्ह्यू तयार झाले!`
             );
@@ -192,13 +204,27 @@ export function AdminDashboard({
     if (syncingPreviewEditionId) return;
     setSyncingPreviewEditionId(ed.id);
     try {
+      const supabase = createClient();
       const count = await generateAllEditionPreviews(
-        createClient(),
+        supabase,
         ed.file_url,
         ed.publish_date,
         12
       );
       if (count > 0) {
+        const ogPublicUrl = supabase.storage
+          .from(EPAPERS_BUCKET)
+          .getPublicUrl(getEditionOgPreviewStoragePath(ed.publish_date, 1))
+          .data.publicUrl;
+        await supabase
+          .from("editions")
+          .update({ thumbnail_url: ogPublicUrl })
+          .eq("id", ed.id);
+        setEditions((prev) =>
+          prev.map((item) =>
+            item.id === ed.id ? { ...item, thumbnail_url: ogPublicUrl } : item
+          )
+        );
         toast.success(
           `${ed.publish_date} साठी ${toMarathiDigits(count)} पानांचे WhatsApp प्रिव्ह्यू अपलोड झाले!`
         );
@@ -291,8 +317,20 @@ export function AdminDashboard({
         .getPublicUrl(storagePath);
 
       const fileUrl = publicData.publicUrl;
-      // Best-effort Page 1 preview JPEG for WhatsApp link preview cards
-      await generateAndUploadPageOnePreview(supabase, selectedFile, publishDate);
+      // Best-effort Page 1..N preview JPEG generation for WhatsApp link preview cards & reader thumbnails
+      const previewCount = await generateAllEditionPreviews(
+        supabase,
+        selectedFile,
+        publishDate,
+        12
+      );
+      const thumbnailUrl =
+        previewCount > 0
+          ? supabase.storage
+              .from(EPAPERS_BUCKET)
+              .getPublicUrl(getEditionOgPreviewStoragePath(publishDate, 1)).data
+              .publicUrl
+          : null;
 
       setUploadStep("saving");
 
@@ -301,6 +339,7 @@ export function AdminDashboard({
         title: title.trim(),
         publish_date: publishDate,
         file_url: fileUrl,
+        ...(thumbnailUrl ? { thumbnail_url: thumbnailUrl } : {}),
         summary: summary.trim() || null,
       };
 
